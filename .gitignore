@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+*.cpuprofile
+*.tsbuildinfo
+playwright-report/
+test-results/
+blob-report/
+.turbo/
+.vite/
+.DS_Store
+Thumbs.db
+packages/engine/scratch/
