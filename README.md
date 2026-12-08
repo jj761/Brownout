@@ -29,6 +29,8 @@ M/M/c, M/M/1/K, M/D/1, Little's Law); see [docs/VALIDATION.md](docs/VALIDATION.m
   live, and ranks passing designs by cost on a leaderboard.
 - **Deterministic engine.** Seeded, named random streams; results do not depend on how the
   run is chunked, and a fault injected live replays identically as a scheduled one.
+- **Light and dark themes**, keyboard shortcuts (press `?` for the list), and a palette and
+  inspector that work from the keyboard.
 
 ## Tech stack
 
@@ -79,6 +81,9 @@ pnpm start    # runs the built API
 
 ### In the browser
 
+The landing page (`/`) runs the Retry Storm demo live; switch between _Before_ and _After the
+fix_ to compare the two designs.
+
 1. Open `/play` and pick a demo from the sidebar, for example **Retry Storm**.
 2. Press Play (or Space) and change the speed to 10×.
 3. Open a node's ⚡ menu and crash its replicas, then watch the charts and event log.
@@ -118,6 +123,8 @@ pnpm test:db    # API integration tests against PostgreSQL (brownout_test)
 pnpm e2e        # Playwright end-to-end tests; starts the API and web dev servers
 ```
 
+Every end-to-end test fails on a console error or an uncaught exception in the page.
+
 The engine tests include queueing-theory checks, determinism and chunking-invariance
 property tests, conservation checks and scenario tests for every demo on five seeds. The
 API unit tests prove every challenge solvable: its reference design passes all hidden seeds
@@ -145,8 +152,9 @@ docs/         Engine semantics, validation report, design decisions
 
 ## Status
 
-The editor, the engine, accounts, saving, sharing and challenges (server-verified
-submissions with a leaderboard) work. The landing page and a production Docker image are not
+The landing page, the editor, the engine, accounts, saving, sharing and challenges
+(server-verified submissions with a leaderboard) work. Lighthouse (desktop) scores the
+landing page 93–94 for performance and 100 for accessibility. A production Docker image is not
 built yet; the `Dockerfile` is a placeholder.
 
 ## License
