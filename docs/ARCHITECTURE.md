@@ -52,8 +52,11 @@ flowchart LR
 ```
 
 In development Vite serves the web app on port 5173 and proxies `/api` to the API on 3001, so
-the browser sees a single origin. In production the API will serve the built web app itself
-(the deployment milestone), keeping that single origin.
+the browser sees a single origin. In production the API serves the built web app itself
+(`http/web.ts`): files from `apps/web/dist` (fingerprinted assets cached for a year, gzip),
+and `index.html` for every other `GET` outside `/api`, so client-side routes load directly.
+The production entry point (`start.ts`) applies migrations and upserts the challenges before
+the server starts; [DEPLOY.md](DEPLOY.md) covers the container.
 
 ## The live simulation in the browser
 

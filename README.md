@@ -10,8 +10,8 @@ _The Retry Storm demo at 10×: a 10-second database slowdown triggers immediate 
 retries that keep the system overloaded long after the database recovers. The fixed design
 (backoff with jitter, deadline propagation, a circuit breaker) recovers within seconds._
 
-**Try it:** run it locally in a few minutes ([Getting started](#getting-started)). A hosted
-version is on the [roadmap](#roadmap).
+**Try it:** run it locally in a few minutes ([Getting started](#getting-started)), or deploy
+your own copy with [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Why
 
@@ -191,8 +191,13 @@ in the browser; saving, sharing and challenges need the API and database.
 
 ```sh
 pnpm build    # apps/web/dist and apps/api/dist
-pnpm start    # runs the built API
+pnpm start    # migrates, seeds the challenges, then serves the API and the web app
 ```
+
+`pnpm start` serves everything on one port (`API_PORT`, default 3001). For a production
+container, `docker build -t brownout .` builds the same thing as an image; deployment, the
+production settings and a GitHub OAuth app for it are described in
+[docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Usage
 
@@ -273,8 +278,9 @@ The full log with reasons is in [docs/DECISIONS.md](docs/DECISIONS.md). The main
 - **pg-boss over Redis.** Verification jobs are stored in PostgreSQL, which the app needs
   anyway: one fewer service to run and back up. Status changes fan out to each API process
   with Postgres `LISTEN`/`NOTIFY`.
-- **Single-origin deployment.** In production the API will serve the web build, so cookies,
-  the Origin check on mutations and the OAuth callback need no CORS setup.
+- **Single-origin deployment.** In production the API serves the web build from the same
+  process and port, so cookies, the Origin check on mutations and the OAuth callback need no
+  CORS setup, and one container is the whole app.
 - **Hidden challenge seeds** are derived from a server secret with HMAC, so the public
   repository never contains them, and reference designs never leave the server.
 
@@ -293,7 +299,6 @@ The full log with reasons is in [docs/DECISIONS.md](docs/DECISIONS.md). The main
 
 ## Roadmap
 
-- A hosted deployment (Docker image, single origin), linked from here.
 - More challenges, and comparing two runs side by side.
 - Importing and exporting designs as JSON files.
 - More components, such as a CDN and multi-region databases.
@@ -301,6 +306,7 @@ The full log with reasons is in [docs/DECISIONS.md](docs/DECISIONS.md). The main
 ## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): system architecture and request flows
+- [docs/DEPLOY.md](docs/DEPLOY.md): the production image, Fly.io and Neon, configuration
 - [docs/ENGINE.md](docs/ENGINE.md): engine semantics as implemented
 - [docs/VALIDATION.md](docs/VALIDATION.md): engine results against queueing theory
 - [docs/DECISIONS.md](docs/DECISIONS.md): design decisions and their reasons
