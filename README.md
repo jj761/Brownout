@@ -24,6 +24,9 @@ M/M/c, M/M/1/K, M/D/1, Little's Law); see [docs/VALIDATION.md](docs/VALIDATION.m
   Retry Storm, Thundering Herd, Gray Failure and Queue to the Rescue.
 - **Accounts and sharing.** Log in with GitHub, save designs, and share a run as a link that
   anyone can replay with identical results, then fork into their own designs.
+- **Challenges.** Five problems with fixed traffic, failures and hardware. Practise in the
+  browser, then submit: the server runs the design on five hidden seeds, streams the verdict
+  live, and ranks passing designs by cost on a leaderboard.
 - **Deterministic engine.** Seeded, named random streams; results do not depend on how the
   run is chunked, and a fault injected live replays identically as a scheduled one.
 
@@ -52,11 +55,13 @@ pnpm install
 cp .env.example .env    # then edit as needed
 pnpm db:up              # PostgreSQL in Docker on localhost:5434
 pnpm db:migrate
+pnpm db:seed            # the built-in challenges
 pnpm dev                # web on http://localhost:5173, API on http://localhost:3001
 ```
 
 Open <http://localhost:5173/play> to use the editor. The sandbox works without an account
-or database; saving and sharing need the API and PostgreSQL.
+or database; saving, sharing and challenges need the API and PostgreSQL. Challenge
+submissions are verified in the API process, on `SIM_POOL_SIZE` worker threads.
 
 In development, `DEV_LOGIN=true` enables a username-only login so you do not need a GitHub
 OAuth app. To use GitHub login, create an OAuth app with the callback URL
@@ -79,6 +84,8 @@ pnpm start    # runs the built API
 3. Open a node's ⚡ menu and crash its replicas, then watch the charts and event log.
 4. Load the fixed variant to see the same traffic handled well.
 5. Log in, press Save to keep the design, and Share to get a link that replays the run.
+6. Open `/challenges`, pick one, and improve the starter design. Press Play for a practice
+   verdict, then Submit to have the server verify it and put you on the leaderboard.
 
 ### From the command line
 
@@ -112,13 +119,15 @@ pnpm e2e        # Playwright end-to-end tests; starts the API and web dev server
 ```
 
 The engine tests include queueing-theory checks, determinism and chunking-invariance
-property tests, conservation checks and scenario tests for every demo on five seeds.
+property tests, conservation checks and scenario tests for every demo on five seeds. The
+API unit tests prove every challenge solvable: its reference design passes all hidden seeds
+with budget to spare, and its starter design fails.
 
 ## Project structure
 
 ```text
 apps/
-  api/        Express API: auth, sessions, designs, snapshots, migrations
+  api/        Express API: auth, designs, snapshots, challenges, verification jobs
   web/        React editor, simulation worker, pages
 packages/
   engine/     Discrete-event simulation engine, CLI, validation and benchmark
@@ -136,9 +145,9 @@ docs/         Engine semantics, validation report, design decisions
 
 ## Status
 
-The editor, the engine, accounts, saving and sharing work. Challenges with server-verified
-submissions and a leaderboard, the landing page and a production Docker image are not built
-yet; the `Dockerfile` is a placeholder.
+The editor, the engine, accounts, saving, sharing and challenges (server-verified
+submissions with a leaderboard) work. The landing page and a production Docker image are not
+built yet; the `Dockerfile` is a placeholder.
 
 ## License
 
