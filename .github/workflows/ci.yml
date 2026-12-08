@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: brownout
+          POSTGRES_PASSWORD: brownout
+          POSTGRES_DB: brownout_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U brownout"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgres://brownout:brownout@localhost:5432/brownout_test
+      APP_ORIGIN: http://localhost:5173
+      DEV_LOGIN: 'true'
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm test:unit
+
+      - run: pnpm db:migrate
+      - run: pnpm test:db
+      - run: pnpm build
+
+      - run: pnpm exec playwright install --with-deps chromium
+      # @perf depends on the machine; it is run and recorded locally. The Playwright
+      # config starts the API (against the service Postgres) and the web dev server.
+      - run: pnpm e2e --grep-invert @perf
+      # M2: - run: pnpm bench   (report only; never fails on the number)
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          if-no-files-found: ignore

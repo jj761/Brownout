@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: brownout-postgres
+    environment:
+      POSTGRES_USER: brownout
+      POSTGRES_PASSWORD: brownout
+      POSTGRES_DB: brownout
+    ports:
+      # 5432 is often taken by other local Postgres containers.
+      - '127.0.0.1:${BROWNOUT_PG_PORT:-5434}:5432'
+    volumes:
+      - brownout-pg:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U brownout -d brownout']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  brownout-pg:
