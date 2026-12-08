@@ -10,7 +10,7 @@
     "dev": "concurrently -k -n api,web -c blue,green \"pnpm --filter @brownout/api dev\" \"pnpm --filter @brownout/web dev\"",
     "build": "pnpm --filter @brownout/web build && pnpm --filter @brownout/api build",
     "start": "node apps/api/dist/index.js",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc -p e2e",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
