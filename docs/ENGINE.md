@@ -1,13 +1,30 @@
 # Engine semantics
 
-_Written in M2.14. It describes `@brownout/engine` as implemented, including every amendment in
-`DECISIONS.md` (A1–A24 and the build-log entries). Where this file and the original spec disagree, this
-file describes what the code does._
+_This file describes `@brownout/engine` as implemented, including every amendment in
+`DECISIONS.md` (A1–A24 and the later entries). Where it and the original design spec disagree,
+this file describes what the code does._
 
 Source map: `src/core` (event queue, RNG, distributions, call pool), `src/model` (compile,
 stations, calls, faults), `src/components` (one file per node type), `src/metrics` (frames,
 summary, SLOs, cost, log, traces), `src/traffic` (arrivals), `src/simulation.ts` (public API and
 the event loop).
+
+## Public API
+
+Everything is exported from `packages/engine/src/index.ts`; nothing else is public.
+
+| Export                                             | Use                                                                                                                                                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createSimulation(input)`                          | Compiles a `SimInput` (`design`, `scenario`, `seed`, `options`) into a `Simulation`. Throws `InvalidDesignError` with the validation issues if the design has errors.                                         |
+| `sim.advanceTo(t, budget?)`                        | Processes every event up to simulated time `t`, or until the budget (`maxEvents`, or `maxWallMs` with a `now()` clock supplied by the caller) runs out. Returns where it stopped and whether the run is done. |
+| `sim.inject(fault, durationMs?)`                   | Applies a fault at the current simulated time and returns its id and `atMs` (§6).                                                                                                                             |
+| `sim.clearFault(id)`                               | Ends a live fault early.                                                                                                                                                                                      |
+| `sim.drainFrames()`, `drainTraces()`, `drainLog()` | Hand over what was produced since the last call (§8).                                                                                                                                                         |
+| `sim.replicaStates()`, `sim.summary()`             | Current replica states, and the run summary (SLOs, cost, timeline).                                                                                                                                           |
+| `runToCompletion(input, { maxEvents })`            | Runs to the end in one call and returns the summary. Throws `SimLimitError` past `maxEvents` (default `DEFAULT_MAX_EVENTS`, 300M). The API verifies challenge submissions with it.                            |
+
+The web app runs a `Simulation` in a Web Worker and advances it in short wall-clock slices; the
+API calls `runToCompletion` in worker threads with `collectFrames: false`.
 
 ## 1. Guarantees
 
