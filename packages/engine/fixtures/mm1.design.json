@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "title": "station"
+  },
+  "nodes": [
+    {
+      "id": "client",
+      "name": "client",
+      "type": "client",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {}
+    },
+    {
+      "id": "svc",
+      "name": "station",
+      "type": "service",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "config": {
+        "replicas": 1,
+        "instanceType": "small",
+        "workers": 1,
+        "queueCapacity": 10000000,
+        "concurrency": "blocking",
+        "maxInFlight": 256,
+        "serviceTime": {
+          "kind": "exponential",
+          "meanMs": 1
+        },
+        "callMode": "sequential",
+        "deadlinePropagation": false,
+        "zones": 1,
+        "autoscaling": {
+          "enabled": false,
+          "min": 2,
+          "max": 20,
+          "targetUtilization": 0.6,
+          "evaluationIntervalMs": 10000,
+          "provisioningDelayMs": 30000,
+          "cooldownMs": 30000
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "client",
+      "target": "svc",
+      "config": {
+        "latencyMs": 0,
+        "timeoutMs": 120000,
+        "retry": {
+          "maxAttempts": 1,
+          "backoff": "none",
+          "baseMs": 100,
+          "maxMs": 5000,
+          "jitter": "none",
+          "retryOn": [
+            "TIMEOUT",
+            "UNAVAILABLE",
+            "REJECTED",
+            "ERROR"
+          ]
+        },
+        "callProbability": 1,
+        "appliesTo": "all"
+      }
+    }
+  ]
+}

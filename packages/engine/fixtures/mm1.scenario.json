@@ -1,0 +1,20 @@
+{
+  "durationMs": 200000,
+  "warmupMs": 20000,
+  "traffic": {
+    "shape": {
+      "kind": "constant",
+      "rps": 800
+    },
+    "readRatio": 1,
+    "keyspace": {
+      "size": 1,
+      "zipfExponent": 0
+    }
+  },
+  "faults": [],
+  "slos": {
+    "p99Ms": 30,
+    "maxErrorRate": 0.001
+  }
+}
