@@ -41,7 +41,9 @@ function loadDotEnv(): void {
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (source === process.env) loadDotEnv();
-  const parsed = envSchema.safeParse(source);
+  // `KEY=` with nothing after it (as in .env.example) means "not set", not an empty value.
+  const set = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ''));
+  const parsed = envSchema.safeParse(set);
   if (!parsed.success) {
     const details = parsed.error.issues
       .map((i) => `  ${i.path.join('.')}: ${i.message}`)
