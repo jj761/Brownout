@@ -3,6 +3,7 @@
 // Needs the API and Postgres (`pnpm db:up`); the config starts the API.
 import { expect, test, type Page } from '@playwright/test';
 import {
+  devLogin,
   failOnErrors,
   loadPreset,
   openPlay,
@@ -11,14 +12,6 @@ import {
   simSeconds,
   waitForStatus,
 } from './helpers';
-
-async function devLogin(page: Page, username: string): Promise<void> {
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible();
-  await dialog.getByLabel('Development login (no password)').fill(username);
-  await dialog.getByRole('button', { name: 'Dev login' }).click();
-  await expect(page.getByTestId('current-user')).toContainText(username);
-}
 
 const results = (page: Page) => page.getByTestId('results');
 

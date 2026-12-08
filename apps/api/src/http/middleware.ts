@@ -32,9 +32,11 @@ export interface RateLimits {
   general: number;
   /** Requests per IP per 15 minutes on /api/auth (dev-login excepted). */
   auth: number;
+  /** Challenge submissions per user per hour, counted in the database. */
+  submissionsPerHour: number;
 }
 
-export const DEFAULT_LIMITS: RateLimits = { general: 300, auth: 20 };
+export const DEFAULT_LIMITS: RateLimits = { general: 300, auth: 20, submissionsPerHour: 10 };
 
 function limiter(
   windowMs: number,

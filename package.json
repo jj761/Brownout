@@ -24,6 +24,7 @@
     "db:down": "docker compose down",
     "db:generate": "pnpm --filter @brownout/api db:generate",
     "db:migrate": "pnpm --filter @brownout/api db:migrate",
+    "db:seed": "pnpm --filter @brownout/api db:seed",
     "sim": "tsx packages/engine/bin/cli.ts",
     "validate": "tsx packages/engine/bin/validate.ts",
     "bench": "tsx packages/engine/bench/engine.bench.ts"

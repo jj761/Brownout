@@ -390,24 +390,37 @@ export function MetaField({
 }
 
 /** Renders fields, with `advanced` ones in a collapsible section. */
+const LOCKED_HELP = 'Fixed by the challenge.';
+
 export function ConfigForm({
   fields,
   config,
   onEdit,
   disabled,
+  locked = [],
 }: {
   fields: FieldMeta[];
   config: Record<string, unknown>;
   onEdit: (path: string, value: unknown) => string | null;
   disabled?: boolean | undefined;
+  /** Paths fixed by a challenge: shown, but not editable. */
+  locked?: readonly string[];
 }) {
-  const visible = fields.filter((f) => f.showIf === undefined || f.showIf(config));
+  const visible = fields
+    .filter((f) => f.showIf === undefined || f.showIf(config))
+    .map((f) => (locked.includes(f.path) ? { ...f, help: LOCKED_HELP, locked: true } : f));
   const basic = visible.filter((f) => !f.advanced);
   const advanced = visible.filter((f) => f.advanced);
   return (
     <div className="space-y-3">
       {basic.map((f) => (
-        <MetaField key={f.path} field={f} config={config} onEdit={onEdit} disabled={disabled} />
+        <MetaField
+          key={f.path}
+          field={f}
+          config={config}
+          onEdit={onEdit}
+          disabled={disabled || 'locked' in f}
+        />
       ))}
       {advanced.length > 0 && (
         <details className="group rounded-lg border border-zinc-800 px-3 py-2">
@@ -421,7 +434,7 @@ export function ConfigForm({
                 field={f}
                 config={config}
                 onEdit={onEdit}
-                disabled={disabled}
+                disabled={disabled || 'locked' in f}
               />
             ))}
           </div>

@@ -7,6 +7,7 @@ import {
   anonymous,
   closeTestDatabase,
   loginAs,
+  NO_LIMITS,
   ORIGIN,
   setCookie,
   stubGitHub,
@@ -213,14 +214,14 @@ describe('GitHub OAuth', () => {
 
 describe('rate limits', () => {
   it('limits /api/auth requests per IP', async () => {
-    const app = testApp({ limits: { general: 1000, auth: 2 } });
+    const app = testApp({ limits: { ...NO_LIMITS, general: 1000, auth: 2 } });
     const codes: number[] = [];
     for (let i = 0; i < 3; i++) codes.push((await request(app).get('/api/auth/github')).status);
     expect(codes).toEqual([503, 503, 429]);
   });
 
   it('does not count dev-login against the auth limit', async () => {
-    const app = testApp({ limits: { general: 1000, auth: 1 } });
+    const app = testApp({ limits: { ...NO_LIMITS, general: 1000, auth: 1 } });
     for (let i = 0; i < 3; i++) await loginAs(app, `u${i}`);
   });
 });

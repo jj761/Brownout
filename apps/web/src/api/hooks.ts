@@ -1,6 +1,10 @@
 // react-query hooks over the REST API.
 import type {
+  ChallengeDto,
+  ChallengeSummaryDto,
   DesignDto,
+  LeaderboardEntryDto,
+  SubmissionDto,
   DesignListItemDto,
   Design,
   Scenario,
@@ -27,6 +31,10 @@ export const keys = {
   // Not under 'designs': invalidating the list must not reload an open editor.
   design: (id: string) => ['design', id] as const,
   snapshot: (slug: string) => ['snapshots', slug] as const,
+  challenges: ['challenges'] as const,
+  challenge: (slug: string) => ['challenges', slug] as const,
+  leaderboard: (slug: string) => ['challenges', slug, 'leaderboard'] as const,
+  submission: (id: string) => ['submissions', id] as const,
 };
 
 export function useMe() {
@@ -98,3 +106,34 @@ export const getSnapshot = (slug: string) =>
 
 export const forkSnapshot = (slug: string) =>
   api<{ designId: string }>('POST', `/snapshots/${slug}/fork`).then((r) => r.designId);
+
+export function useChallenges() {
+  return useQuery({
+    queryKey: keys.challenges,
+    queryFn: () =>
+      api<{ challenges: ChallengeSummaryDto[] }>('GET', '/challenges').then((r) => r.challenges),
+  });
+}
+
+export const getChallenge = (slug: string) =>
+  api<{ challenge: ChallengeDto }>('GET', `/challenges/${slug}`).then((r) => r.challenge);
+
+export function useLeaderboard(slug: string) {
+  return useQuery({
+    queryKey: keys.leaderboard(slug),
+    queryFn: () =>
+      api<{ challenge: ChallengeSummaryDto; entries: LeaderboardEntryDto[] }>(
+        'GET',
+        `/challenges/${slug}/leaderboard`,
+      ),
+    staleTime: 10_000,
+  });
+}
+
+export const submitChallenge = (slug: string, graph: Design) =>
+  api<{ submissionId: string }>('POST', `/challenges/${slug}/submissions`, { graph }).then(
+    (r) => r.submissionId,
+  );
+
+export const getSubmission = (id: string) =>
+  api<{ submission: SubmissionDto }>('GET', `/submissions/${id}`).then((r) => r.submission);

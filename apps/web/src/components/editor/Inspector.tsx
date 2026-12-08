@@ -1,7 +1,10 @@
 // Right-hand inspector: the selected node's config, the selected edge's
 // config, or the scenario when nothing is selected.
 import {
+  CHALLENGE_CLIENT_ID,
   edgeConfigSchema,
+  LOCKED_EDGE_FIELDS,
+  LOCKED_NODE_FIELDS,
   nodeSchema,
   replicaCount,
   type DesignNode,
@@ -43,6 +46,9 @@ export function Inspector() {
 
 function NodeInspector({ node }: { node: DesignNode }) {
   const readOnly = useEditorStore((s) => s.readOnly);
+  const inChallenge = useEditorStore((s) => s.challenge !== null);
+  const locked = inChallenge ? (LOCKED_NODE_FIELDS[node.type] ?? []) : [];
+  const deletable = !readOnly && !(inChallenge && node.id === CHALLENGE_CLIENT_ID);
   const meta = NODE_META[node.type];
   const Icon = meta.icon;
   const nameId = useId();
@@ -71,7 +77,7 @@ function NodeInspector({ node }: { node: DesignNode }) {
       <div className="flex items-center gap-2">
         <Icon className="size-4 text-amber-400" aria-hidden />
         <h2 className="text-sm font-semibold">{meta.label}</h2>
-        {!readOnly && (
+        {deletable && (
           <Button
             variant="ghost"
             size="sm"
@@ -106,6 +112,7 @@ function NodeInspector({ node }: { node: DesignNode }) {
             config={node.config as Record<string, unknown>}
             onEdit={onEdit}
             disabled={readOnly}
+            locked={locked}
           />
         </section>
       )}
@@ -134,6 +141,13 @@ function ServiceCapacity({ node }: { node: Extract<DesignNode, { type: 'service'
 
 function EdgeInspector({ edge }: { edge: Edge }) {
   const readOnly = useEditorStore((s) => s.readOnly);
+  const inChallenge = useEditorStore((s) => s.challenge !== null);
+  // A challenge fixes network physics on every edge, and everything on the client's edge.
+  const locked = !inChallenge
+    ? []
+    : edge.source === CHALLENGE_CLIENT_ID
+      ? EDGE_FIELDS.map((f) => f.path)
+      : LOCKED_EDGE_FIELDS;
   const source = useEditorStore((s) => s.design.nodes.find((n) => n.id === edge.source));
   const target = useEditorStore((s) => s.design.nodes.find((n) => n.id === edge.target));
   const onEdit = (path: string, value: unknown): string | null => {
@@ -170,6 +184,7 @@ function EdgeInspector({ edge }: { edge: Edge }) {
         config={edge.config as unknown as Record<string, unknown>}
         onEdit={onEdit}
         disabled={readOnly}
+        locked={locked}
       />
     </div>
   );

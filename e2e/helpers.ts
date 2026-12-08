@@ -39,3 +39,12 @@ export async function play(page: Page): Promise<void> {
 export async function waitForStatus(page: Page, status: string, timeout = 60_000): Promise<void> {
   await expect(page.getByTestId('sim-status')).toHaveAttribute('data-status', status, { timeout });
 }
+
+/** Completes the open login dialog with a development login. */
+export async function devLogin(page: Page, username: string): Promise<void> {
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Development login (no password)').fill(username);
+  await dialog.getByRole('button', { name: 'Dev login' }).click();
+  await expect(page.getByTestId('current-user')).toContainText(username);
+}

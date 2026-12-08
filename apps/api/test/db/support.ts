@@ -54,7 +54,7 @@ export async function truncateAll(database: Database): Promise<void> {
   await database.db.execute(sql.raw(`TRUNCATE ${ALL_TABLES.join(', ')} RESTART IDENTITY CASCADE`));
 }
 
-export const NO_LIMITS = { general: 1_000_000, auth: 1_000_000 };
+export const NO_LIMITS = { general: 1_000_000, auth: 1_000_000, submissionsPerHour: 1000 };
 
 export function testApp(deps: Partial<AppDeps> = {}, env: Env = testEnv()) {
   return createApp(env, {

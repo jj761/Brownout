@@ -2,10 +2,13 @@
 // The store holds the shared `Design` itself; React Flow nodes are derived from it, so
 // converting to and from the saved format is the identity.
 import {
+  applyPhysics,
+  CHALLENGE_CLIENT_ID,
   CLIENT_EDGE_TIMEOUT_MS,
   defaultEdgeConfig,
   makeNode,
   newId,
+  type ChallengeRules,
   type Design,
   type DesignNode,
   type Edge,
@@ -38,6 +41,8 @@ export interface EditorState extends EditorDoc {
   /** Bumped by every change at all (drives autosave). */
   revision: number;
   readOnly: boolean;
+  /** Set while solving a challenge: its physics apply to new parts, its client is locked. */
+  challenge: ChallengeRules | null;
   dragging: boolean;
   lastKey: string | null;
   lastKeyAt: number;
@@ -112,8 +117,10 @@ function removeItems(doc: EditorDoc, nodeIds: Set<string>, edgeIds: Set<string>)
 }
 
 function removeImpl(set: SetFn, nodeIds: string[], edgeIds: string[]): void {
-  if (nodeIds.length === 0 && edgeIds.length === 0) return;
   set((s) => {
+    // A challenge's client node cannot be deleted.
+    if (s.challenge !== null) nodeIds = nodeIds.filter((id) => id !== CHALLENGE_CLIENT_ID);
+    if (nodeIds.length === 0 && edgeIds.length === 0) return {};
     const doc = removeItems(s, new Set(nodeIds), new Set(edgeIds));
     const sel = s.selection;
     const gone =
@@ -128,12 +135,16 @@ function removeImpl(set: SetFn, nodeIds: string[], edgeIds: string[]): void {
 function actions(set: SetFn, get: () => EditorState) {
   return {
     /** Replaces the whole document (clears history). */
-    load(doc: EditorDoc, opts: { seed?: string; readOnly?: boolean } = {}): void {
+    load(
+      doc: EditorDoc,
+      opts: { seed?: string; readOnly?: boolean; challenge?: ChallengeRules } = {},
+    ): void {
       set((s) => ({
         design: doc.design,
         scenario: doc.scenario,
         seed: opts.seed ?? s.seed,
         readOnly: opts.readOnly ?? false,
+        challenge: opts.challenge ?? null,
         selection: null,
         past: [],
         future: [],
@@ -154,7 +165,11 @@ function actions(set: SetFn, get: () => EditorState) {
     addNode(type: NodeType, position: { x: number; y: number }): string {
       const d = get().design;
       const id = type === 'client' && !d.nodes.some((n) => n.id === 'client') ? 'client' : newId();
-      const node = makeNode(type, id, uniqueName(d, type), position);
+      let node = makeNode(type, id, uniqueName(d, type), position);
+      const rules = get().challenge;
+      if (rules !== null) {
+        node = applyPhysics({ ...d, nodes: [node], edges: [] }, rules.physics).nodes[0]!;
+      }
       set((s) => ({
         ...commit(s, { design: { ...s.design, nodes: [...s.design.nodes, node] } }),
         selection: { kind: 'node', id },
@@ -208,9 +223,13 @@ function actions(set: SetFn, get: () => EditorState) {
     connect(source: string, target: string): string | null {
       const s = get();
       if (connectionError(s.design, source, target) !== null) return null;
-      const config = defaultEdgeConfig();
-      if (s.design.nodes.find((n) => n.id === source)?.type === 'client') {
-        config.timeoutMs = CLIENT_EDGE_TIMEOUT_MS;
+      let config = defaultEdgeConfig();
+      const fromClient = s.design.nodes.find((n) => n.id === source)?.type === 'client';
+      if (fromClient) config.timeoutMs = CLIENT_EDGE_TIMEOUT_MS;
+      if (s.challenge !== null) {
+        config = fromClient
+          ? structuredClone(s.challenge.clientEdge)
+          : { ...config, latencyMs: s.challenge.physics.edgeLatencyMs, callProbability: 1 };
       }
       const edge: Edge = { id: newId(), source, target, config };
       set((st) => commit(st, { design: { ...st.design, edges: [...st.design.edges, edge] } }));
@@ -325,6 +344,7 @@ export const useEditorStore = create<EditorState & EditorActions>()((set, get) =
   simRevision: 0,
   revision: 0,
   readOnly: false,
+  challenge: null,
   dragging: false,
   lastKey: null,
   lastKeyAt: 0,

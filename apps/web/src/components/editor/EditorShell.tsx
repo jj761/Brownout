@@ -1,6 +1,6 @@
 // The editor layout: top bar, left column, canvas with the live overlay,
 // bottom panel and inspector. Owns the SimController for its lifetime.
-import { validateDesign } from '@brownout/shared';
+import { validateChallengeDesign, validateDesign } from '@brownout/shared';
 import { ReactFlowProvider } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Monitor } from 'lucide-react';
@@ -49,6 +49,7 @@ function EditorInner({ left, canvasExtras, actions, onSave }: EditorShellProps) 
   const [ctrl] = useState(() => new SimController(createSimWorker, devTraceRate()));
   const design = useEditorStore((s) => s.design);
   const scenario = useEditorStore((s) => s.scenario);
+  const challenge = useEditorStore((s) => s.challenge);
 
   useEffect(
     () => () => {
@@ -83,12 +84,13 @@ function EditorInner({ left, canvasExtras, actions, onSave }: EditorShellProps) 
   );
 
   useEffect(() => {
-    const t = setTimeout(
-      () => useValidationStore.setState(summarize(validateDesign(design, scenario))),
-      VALIDATE_DEBOUNCE_MS,
-    );
+    const t = setTimeout(() => {
+      const issues = validateDesign(design, scenario);
+      if (challenge !== null) issues.push(...validateChallengeDesign(design, challenge));
+      useValidationStore.setState(summarize(issues));
+    }, VALIDATE_DEBOUNCE_MS);
     return () => clearTimeout(t);
-  }, [design, scenario]);
+  }, [design, scenario, challenge]);
 
   useEditorKeys(ctrl, onSave);
 

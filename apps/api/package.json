@@ -10,7 +10,8 @@
     "test:unit": "vitest run",
     "test:db": "vitest run --config vitest.db.config.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx bin/migrate.ts"
+    "db:migrate": "tsx bin/migrate.ts",
+    "db:seed": "tsx bin/seed.ts"
   },
   "dependencies": {
     "@brownout/engine": "workspace:*",
@@ -20,6 +21,7 @@
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
+    "pg-boss": "^12.41.0",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
     "postgres": "^4.2.0",

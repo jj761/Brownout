@@ -201,7 +201,9 @@ function tidy(s: Scenario): Scenario {
 
 export function ScenarioInspector() {
   const scenario = useEditorStore((s) => s.scenario);
-  const readOnly = useEditorStore((s) => s.readOnly);
+  // A challenge's scenario is what submissions are judged on: it cannot change.
+  const readOnly = useEditorStore((s) => s.readOnly || s.challenge !== null);
+  const inChallenge = useEditorStore((s) => s.challenge !== null);
   const shape = scenario.traffic.shape;
   const edit = (path: string, value: unknown) =>
     commitScenario(tidy(setPath(scenario, path, value)), path);
@@ -216,6 +218,11 @@ export function ScenarioInspector() {
           What the system faces: traffic, faults and the objectives it must meet. Select a node or
           connection to edit it instead.
         </p>
+        {inChallenge && (
+          <p className="mt-2 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs text-zinc-400">
+            Fixed by the challenge: every submission is judged on this scenario.
+          </p>
+        )}
       </div>
       <section>
         <SectionTitle>Run</SectionTitle>

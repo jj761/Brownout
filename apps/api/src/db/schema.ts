@@ -1,7 +1,20 @@
-// Database schema. M4 tables: accounts, sessions, designs and snapshots.
-// Challenges and submissions arrive in M5.
-import type { Design, Scenario } from '@brownout/shared';
-import { bigint, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+// Database schema: accounts, sessions, designs, snapshots, challenges and submissions.
+import type { ChallengeRules, Design, Scenario, SubmissionSeedResult } from '@brownout/shared';
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 const createdAt = () =>
   timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow();
@@ -66,9 +79,74 @@ export const designSnapshots = pgTable(
   (t) => [index('snapshots_owner_idx').on(t.ownerId)],
 );
 
+export const challenges = pgTable('challenges', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  slug: text('slug').notNull().unique(),
+  title: text('title').notNull(),
+  difficulty: smallint('difficulty').notNull(),
+  descriptionMd: text('description_md').notNull(),
+  /** Includes the SLOs and the budget. */
+  scenario: jsonb('scenario').$type<Scenario>().notNull(),
+  /** Allowed components, locked physics, the locked client edge, queue draining. */
+  rules: jsonb('rules').$type<ChallengeRules>().notNull(),
+  starterGraph: jsonb('starter_graph').$type<Design>().notNull(),
+  /** Never sent to clients. */
+  referenceGraph: jsonb('reference_graph').$type<Design>().notNull(),
+  /** Never sent to clients. */
+  hiddenSeeds: text('hidden_seeds').array().notNull(),
+  published: boolean('published').notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: createdAt(),
+});
+
+export const SUBMISSION_STATUSES = ['queued', 'running', 'passed', 'failed', 'error'] as const;
+
+export const submissions = pgTable(
+  'submissions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    challengeId: uuid('challenge_id')
+      .notNull()
+      .references(() => challenges.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    snapshotId: uuid('snapshot_id')
+      .notNull()
+      .references(() => designSnapshots.id, { onDelete: 'cascade' }),
+    status: text('status', { enum: SUBMISSION_STATUSES }).notNull(),
+    passed: boolean('passed'),
+    /** Highest cost across the hidden seeds. */
+    costPerHour: numeric('cost_per_hour', { precision: 10, scale: 4, mode: 'number' }),
+    /** Per hidden seed, with the seed itself masked. */
+    results: jsonb('results').$type<SubmissionSeedResult[]>(),
+    error: text('error'),
+    createdAt: createdAt(),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'date' }),
+    finishedAt: timestamp('finished_at', { withTimezone: true, mode: 'date' }),
+  },
+  (t) => [
+    index('submissions_challenge_passed_cost_idx').on(t.challengeId, t.passed, t.costPerHour),
+    index('submissions_user_created_idx').on(t.userId, t.createdAt.desc()),
+    check(
+      'submissions_status_check',
+      sql`${t.status} in ('queued', 'running', 'passed', 'failed', 'error')`,
+    ),
+  ],
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type DesignRow = typeof designs.$inferSelect;
 export type SnapshotRow = typeof designSnapshots.$inferSelect;
+export type ChallengeRow = typeof challenges.$inferSelect;
+export type SubmissionRow = typeof submissions.$inferSelect;
 
 /** Tables in dependency order, for test truncation. */
-export const ALL_TABLES = ['design_snapshots', 'designs', 'sessions', 'users'] as const;
+export const ALL_TABLES = [
+  'submissions',
+  'challenges',
+  'design_snapshots',
+  'designs',
+  'sessions',
+  'users',
+] as const;

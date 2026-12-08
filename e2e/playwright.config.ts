@@ -25,12 +25,12 @@ export default defineConfig({
     },
   ],
   // Against a remote BASE_URL nothing is started locally. Locally the API needs Postgres
-  // (`pnpm db:up`); migrations run before it starts.
+  // (`pnpm db:up`); migrations and the challenge seed run before it starts.
   webServer: process.env.BASE_URL
     ? undefined
     : [
         {
-          command: 'pnpm db:migrate && pnpm --filter @brownout/api dev',
+          command: 'pnpm db:migrate && pnpm db:seed && pnpm --filter @brownout/api dev',
           cwd: '..',
           url: 'http://localhost:3001/api/health',
           reuseExistingServer: !process.env.CI,

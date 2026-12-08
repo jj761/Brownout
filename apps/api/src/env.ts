@@ -19,6 +19,11 @@ export const envSchema = z.object({
   DEV_LOGIN: booleanString.default(false),
   SIM_POOL_SIZE: z.coerce.number().int().min(1).max(32).default(2),
   SIM_WALL_TIMEOUT_MS: z.coerce.number().int().min(1000).default(120_000),
+  /**
+   * Hidden challenge seeds are derived from this when challenges are seeded, so the
+   * public source never reveals the seeds a deployment verifies with.
+   */
+  CHALLENGE_SEED_SECRET: z.string().min(16).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -44,6 +49,17 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(`Invalid environment:\n${details}`);
   }
   return parsed.data;
+}
+
+const DEV_SEED_SECRET = 'development-only-challenge-seeds';
+
+/** The secret for hidden seeds. Production must set its own. */
+export function challengeSeedSecret(env: Env): string {
+  if (env.CHALLENGE_SEED_SECRET !== undefined) return env.CHALLENGE_SEED_SECRET;
+  if (env.NODE_ENV === 'production') {
+    throw new Error('CHALLENGE_SEED_SECRET must be set in production (at least 16 characters).');
+  }
+  return DEV_SEED_SECRET;
 }
 
 /** The DATABASE_URL, or a clear error. Unit tests build the app without one. */
