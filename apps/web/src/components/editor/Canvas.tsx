@@ -11,7 +11,7 @@ import {
   type OnEdgesChange,
   type OnNodesChange,
 } from '@xyflow/react';
-import { useMemo, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { NODE_TYPES, type NodeType } from '@brownout/shared';
 import { connectionError, editor, useEditorStore } from '../../stores/editorStore';
 import { openChaosMenu } from './chaosMenuStore';
@@ -26,8 +26,19 @@ const HALF = { x: 104, y: 40 };
 const nodeTypes = { sim: SimNode };
 const edgeTypes = { sim: SimEdge };
 
-export function Canvas() {
+// React Flow 13 reads a numeric padding as pixels; a percentage scales with the pane.
+
+/** Grid dots and arrowheads: mid-grey, readable on both themes. */
+const GRID = 'rgb(127 127 127 / 0.3)';
+const ARROW = '#a1a1aa';
+
+/**
+ * `demo`: a non-interactive showcase (landing page). Nothing is selectable or editable,
+ * the page scrolls over it, and the view refits when the container resizes.
+ */
+export function Canvas({ demo = false }: { demo?: boolean } = {}) {
   const rf = useReactFlow();
+  const box = useRef<HTMLDivElement>(null);
   const nodes = useEditorStore((s) => s.design.nodes);
   const edges = useEditorStore((s) => s.design.edges);
   const selection = useEditorStore((s) => s.selection);
@@ -41,14 +52,14 @@ export function Canvas() {
           id: n.id,
           type: 'sim',
           position: n.position,
-          data: { nodeId: n.id },
+          data: demo ? { nodeId: n.id, demo } : { nodeId: n.id },
           selected: selection?.kind === 'node' && selection.id === n.id,
         };
         const m = measured[n.id];
         if (m) node.measured = m;
         return node;
       }),
-    [nodes, selection, measured],
+    [nodes, selection, measured, demo],
   );
 
   const rfEdges = useMemo<SimEdgeType[]>(
@@ -60,7 +71,7 @@ export function Canvas() {
         type: 'sim',
         data: { edgeId: e.id },
         selected: selection?.kind === 'edge' && selection.id === e.id,
-        markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, color: '#a1a1aa' },
+        markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, color: ARROW },
       })),
     [edges, selection],
   );
@@ -100,6 +111,64 @@ export function Canvas() {
     const p = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY });
     editor().addNode(type, { x: p.x - HALF.x, y: p.y - HALF.y });
   };
+
+  // Demo: fit to bounds computed from the design and the measured cards. React Flow's own
+  // fit can run before the cards are measured and leave the last one cut off.
+  const allMeasured = nodes.length > 0 && nodes.every((n) => measured[n.id] !== undefined);
+  useEffect(() => {
+    const el = box.current;
+    if (!demo || !allMeasured || el === null) return;
+    const fit = () => {
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      for (const n of nodes) {
+        const m = measured[n.id]!;
+        x0 = Math.min(x0, n.position.x);
+        y0 = Math.min(y0, n.position.y);
+        x1 = Math.max(x1, n.position.x + m.width);
+        y1 = Math.max(y1, n.position.y + m.height);
+      }
+      void rf.fitBounds({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, { padding: '6%' });
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [demo, allMeasured, nodes, measured, rf]);
+
+  if (demo) {
+    return (
+      <div ref={box} className="absolute inset-0">
+        <ReactFlow<SimNodeType, SimEdgeType>
+          nodes={rfNodes}
+          edges={rfEdges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          onNodesChange={onNodesChange}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          nodesFocusable={false}
+          edgesFocusable={false}
+          elementsSelectable={false}
+          panOnDrag={false}
+          zoomOnScroll={false}
+          zoomOnPinch={false}
+          zoomOnDoubleClick={false}
+          preventScrolling={false}
+          deleteKeyCode={null}
+          minZoom={0.1}
+          maxZoom={1.2}
+          fitView
+          fitViewOptions={{ padding: '6%' }}
+        >
+          <Background gap={24} size={1} color={GRID} />
+        </ReactFlow>
+        <Overlay />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -142,9 +211,9 @@ export function Canvas() {
         minZoom={0.2}
         maxZoom={2}
         fitView
-        fitViewOptions={{ padding: 0.2 }}
+        fitViewOptions={{ padding: '10%' }}
       >
-        <Background gap={24} size={1} color="#27272a" />
+        <Background gap={24} size={1} color={GRID} />
         <Controls showInteractive={false} position="bottom-left" />
       </ReactFlow>
       <Overlay />

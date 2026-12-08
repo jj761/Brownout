@@ -13,7 +13,8 @@ import { compact, cx, fmtMs } from '../ui/ui';
 import { openChaosMenu } from './chaosMenuStore';
 import { dotState, ReplicaDots, type DotState } from './ReplicaDots';
 
-export type SimNodeData = { nodeId: string };
+/** `demo`: shown on the landing page, without the chaos button. */
+export type SimNodeData = { nodeId: string; demo?: boolean };
 export type SimNodeType = Node<SimNodeData, 'sim'>;
 
 function heat(util: number): string {
@@ -143,7 +144,7 @@ function SimNodeImpl({ data, selected }: NodeProps<SimNodeType>) {
         <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={node.name}>
           {node.name}
         </span>
-        {!isClient && (
+        {!isClient && !data.demo && (
           <button
             type="button"
             aria-label={`Chaos actions for ${node.name}`}
@@ -206,7 +207,7 @@ function SimNodeImpl({ data, selected }: NodeProps<SimNodeType>) {
       <Handle
         type="source"
         position={Position.Right}
-        className="!size-2.5 !border-zinc-950 !bg-amber-400"
+        className="!size-2.5 !border-zinc-950 !bg-amber-500"
       />
     </div>
   );
