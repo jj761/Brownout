@@ -37,8 +37,7 @@ describe('app shell', () => {
 
   it('lazy-loads the landing page', async () => {
     renderApp();
-    // The page module loads lazily; allow for a busy machine (pnpm check runs packages in parallel).
-    expect(await screen.findByRole('heading', { level: 1 }, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
   });
 
   it('shows Log in when logged out and the username when logged in', async () => {
