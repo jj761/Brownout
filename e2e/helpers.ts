@@ -40,11 +40,26 @@ export async function waitForStatus(page: Page, status: string, timeout = 60_000
   await expect(page.getByTestId('sim-status')).toHaveAttribute('data-status', status, { timeout });
 }
 
-/** Completes the open login dialog with a development login. */
+/**
+ * Completes the open login dialog with a development login. A production web build has no
+ * dev-login form, so against one (a local `pnpm start` with DEV_LOGIN=true) the helper logs
+ * in through the API and reloads the page to pick up the session.
+ */
 export async function devLogin(page: Page, username: string): Promise<void> {
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel('Development login (no password)').fill(username);
-  await dialog.getByRole('button', { name: 'Dev login' }).click();
+  const field = dialog.getByLabel('Development login (no password)');
+  if ((await field.count()) > 0) {
+    await field.fill(username);
+    await dialog.getByRole('button', { name: 'Dev login' }).click();
+  } else {
+    const origin = new URL(page.url()).origin;
+    const res = await page.request.post('/api/auth/dev-login', {
+      data: { username },
+      headers: { Origin: origin },
+    });
+    expect(res.status(), 'dev-login must be enabled on the server').toBe(200);
+    await page.reload();
+  }
   await expect(page.getByTestId('current-user')).toContainText(username);
 }
