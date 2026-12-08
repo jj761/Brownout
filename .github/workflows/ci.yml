@@ -47,6 +47,8 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm test:db
       - run: pnpm build
+      # The production image must keep building; it is not pushed anywhere.
+      - run: docker build -t brownout:ci .
 
       - run: pnpm exec playwright install --with-deps chromium
       # @perf depends on the machine; it is run and recorded locally. The Playwright
