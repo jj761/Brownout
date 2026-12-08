@@ -1,0 +1,48 @@
+{
+  "name": "brownout",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"pnpm --filter @brownout/api dev\" \"pnpm --filter @brownout/web dev\"",
+    "build": "pnpm --filter @brownout/web build && pnpm --filter @brownout/api build",
+    "start": "node apps/api/dist/index.js",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:unit": "pnpm -r test:unit",
+    "test:db": "pnpm --filter @brownout/api test:db",
+    "test": "pnpm test:unit && pnpm test:db",
+    "check": "pnpm typecheck && pnpm lint && pnpm test:unit",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "e2e:smoke": "playwright test -c e2e/playwright.config.ts --grep @smoke",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:generate": "pnpm --filter @brownout/api db:generate",
+    "db:migrate": "pnpm --filter @brownout/api db:migrate",
+    "sim": "tsx packages/engine/bin/cli.ts",
+    "validate": "tsx packages/engine/bin/validate.ts",
+    "bench": "tsx packages/engine/bench/engine.bench.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24.19.4",
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "fast-check": "^4.11.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
