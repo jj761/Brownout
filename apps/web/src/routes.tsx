@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 import { App } from './App';
 import { NotFound } from './pages/NotFound';
+import { RouteError } from './pages/RouteError';
 
 /** Lazily loads a page module whose default export is the page component. */
 function page(load: () => Promise<{ default: ComponentType }>): RouteObject['lazy'] {
@@ -12,6 +13,7 @@ export const routes: RouteObject[] = [
   {
     path: '/',
     Component: App,
+    ErrorBoundary: RouteError,
     children: [
       { index: true, lazy: page(() => import('./pages/Landing')) },
       { path: 'play', lazy: page(() => import('./pages/Play')) },

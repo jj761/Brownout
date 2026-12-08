@@ -3,6 +3,7 @@ import { CheckCircle2, Trophy } from 'lucide-react';
 import { Link } from 'react-router';
 import { useChallenges } from '../api/hooks';
 import { Difficulty } from '../components/challenges/format';
+import { Skeleton } from '../components/ui/Skeleton';
 
 export default function Challenges() {
   const list = useChallenges();
@@ -14,11 +15,17 @@ export default function Challenges() {
         every goal on five hidden seeds, as cheaply as you can. The cheapest passing designs top the
         leaderboard.
       </p>
-      {list.isPending && <p className="mt-6 text-sm text-zinc-500">Loading…</p>}
+      {list.isPending && (
+        <div className="mt-6 grid gap-4 sm:grid-cols-2" role="status" aria-label="Loading">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} className="h-24 rounded-xl" />
+          ))}
+        </div>
+      )}
       {list.isError && (
         <p className="mt-6 text-sm text-red-400">
           Could not load the challenges.{' '}
-          <button className="underline" onClick={() => void list.refetch()}>
+          <button type="button" className="underline" onClick={() => void list.refetch()}>
             Retry
           </button>
         </p>
@@ -31,7 +38,7 @@ export default function Challenges() {
               className="flex flex-col rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 hover:border-zinc-700"
             >
               <div className="flex items-center gap-2">
-                <span className="font-mono text-xs text-zinc-600">{i + 1}</span>
+                <span className="font-mono text-xs text-zinc-500">{i + 1}</span>
                 <Link
                   to={`/challenges/${c.slug}`}
                   className="font-medium text-zinc-100 hover:text-amber-300"

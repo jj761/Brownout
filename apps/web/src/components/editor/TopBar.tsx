@@ -166,7 +166,7 @@ function ZoneMenu() {
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
-        <Button variant="ghost" aria-label="Zone outage" title="Zone outage">
+        <Button variant="ghost" title="Zone outage">
           <CloudOff className="size-4" aria-hidden /> Zones
         </Button>
       </DropdownMenu.Trigger>

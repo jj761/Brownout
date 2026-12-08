@@ -5,7 +5,8 @@ import { isApiError } from '../api/client';
 import { useLeaderboard, useMe } from '../api/hooks';
 import { money } from '../components/challenges/format';
 import { Message } from '../components/ui/Message';
-import { cx } from '../components/ui/ui';
+import { PageSkeleton } from '../components/ui/Skeleton';
+import { Button, cx } from '../components/ui/ui';
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -18,10 +19,12 @@ export default function Leaderboard() {
     return isApiError(board.error) && board.error.status === 404 ? (
       <Message title="Challenge not found" />
     ) : (
-      <Message title="Could not load the leaderboard" />
+      <Message title="Could not load the leaderboard">
+        <Button onClick={() => void board.refetch()}>Try again</Button>
+      </Message>
     );
   }
-  if (board.isPending) return <Message title="Loading…" />;
+  if (board.isPending) return <PageSkeleton rows={5} />;
   const { challenge, entries } = board.data;
 
   return (

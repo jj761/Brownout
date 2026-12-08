@@ -13,6 +13,7 @@ import { EditorShell } from '../components/editor/EditorShell';
 import { Palette } from '../components/editor/Palette';
 import { ShareButton } from '../components/designs/ShareButton';
 import { Message } from '../components/ui/Message';
+import { EditorSkeleton } from '../components/ui/Skeleton';
 import { Button } from '../components/ui/ui';
 import { editor, useEditorStore } from '../stores/editorStore';
 
@@ -106,7 +107,7 @@ function DesignEditor({ id }: { id: string }) {
     }
   };
 
-  if (me.isPending) return null;
+  if (me.isPending) return <EditorSkeleton />;
   if (!loggedIn) {
     return (
       <Message title="Log in to open your designs">
@@ -133,7 +134,7 @@ function DesignEditor({ id }: { id: string }) {
       </Message>
     );
   }
-  if (load === 'loading') return <Message title="Loading…" />;
+  if (load === 'loading') return <EditorSkeleton />;
 
   return (
     <>

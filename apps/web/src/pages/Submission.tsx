@@ -7,7 +7,8 @@ import { isApiError } from '../api/client';
 import { getSubmission } from '../api/hooks';
 import { CheckRow, money, StatusPill } from '../components/challenges/format';
 import { Message } from '../components/ui/Message';
-import { cx, fmtMs } from '../components/ui/ui';
+import { PageSkeleton } from '../components/ui/Skeleton';
+import { Button, cx, fmtMs } from '../components/ui/ui';
 
 const TERMINAL = new Set(['passed', 'failed', 'error']);
 const pct = (v: number | null) => (v === null ? '–' : `${(v * 100).toFixed(2)}%`);
@@ -51,8 +52,14 @@ function Submission({ id }: { id: string }) {
   }, [id]);
 
   if (load.kind === 'missing') return <Message title="Submission not found" />;
-  if (load.kind === 'failed') return <Message title="Could not load the submission" />;
-  if (sub === null) return <Message title="Loading…" />;
+  if (load.kind === 'failed') {
+    return (
+      <Message title="Could not load the submission">
+        <Button onClick={() => window.location.reload()}>Try again</Button>
+      </Message>
+    );
+  }
+  if (sub === null) return <PageSkeleton width="max-w-4xl" rows={3} />;
 
   const slug = sub.challenge.slug;
   return (

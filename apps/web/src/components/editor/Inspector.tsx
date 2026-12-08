@@ -116,7 +116,7 @@ function NodeInspector({ node }: { node: DesignNode }) {
           />
         </section>
       )}
-      <p className="font-mono text-[11px] text-zinc-600">
+      <p className="font-mono text-[11px] text-zinc-500">
         id {node.id} · {replicaCount(node)} replica{replicaCount(node) === 1 ? '' : 's'}
       </p>
     </div>

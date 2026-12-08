@@ -11,6 +11,7 @@ import { forkSnapshot, getSnapshot, keys, useMe } from '../api/hooks';
 import { openLogin } from '../components/auth/LoginDialog';
 import { EditorShell } from '../components/editor/EditorShell';
 import { Message } from '../components/ui/Message';
+import { EditorSkeleton } from '../components/ui/Skeleton';
 import { Button } from '../components/ui/ui';
 import { editor } from '../stores/editorStore';
 
@@ -72,8 +73,14 @@ function Share({ slug }: { slug: string }) {
   };
 
   if (load.kind === 'missing') return <Message title="This share link does not exist" />;
-  if (load.kind === 'failed') return <Message title="Could not load the shared design" />;
-  if (load.kind === 'loading') return <Message title="Loading…" />;
+  if (load.kind === 'failed') {
+    return (
+      <Message title="Could not load the shared design">
+        <Button onClick={() => window.location.reload()}>Try again</Button>
+      </Message>
+    );
+  }
+  if (load.kind === 'loading') return <EditorSkeleton />;
 
   return (
     <EditorShell

@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { createDesign, deleteDesign, getDesign, keys, useDesigns, useMe } from '../api/hooks';
 import { openLogin } from '../components/auth/LoginDialog';
 import { Message } from '../components/ui/Message';
+import { PageSkeleton, Skeleton } from '../components/ui/Skeleton';
 import { Button } from '../components/ui/ui';
 import { emptyDesign } from '../stores/editorStore';
 
@@ -64,7 +65,7 @@ export default function Designs() {
     }
   };
 
-  if (me.isPending) return null;
+  if (me.isPending) return <PageSkeleton />;
   if (!loggedIn) {
     return (
       <Message title="Log in to see your designs">
@@ -83,10 +84,19 @@ export default function Designs() {
           <Plus className="size-4" aria-hidden /> New design
         </Button>
       </div>
-      {list.isPending && <p className="text-sm text-zinc-500">Loading…</p>}
+      {list.isPending && (
+        <div className="space-y-2" role="status" aria-label="Loading">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-14 rounded-lg" />
+          ))}
+        </div>
+      )}
       {list.isError && (
         <p className="text-sm text-red-400">
-          Could not load your designs. <button onClick={() => void refresh()}>Retry</button>
+          Could not load your designs.{' '}
+          <button type="button" className="underline" onClick={() => void refresh()}>
+            Retry
+          </button>
         </p>
       )}
       {list.data?.length === 0 && (

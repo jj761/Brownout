@@ -29,6 +29,7 @@ import {
 import { EditorShell } from '../components/editor/EditorShell';
 import { Palette } from '../components/editor/Palette';
 import { Message } from '../components/ui/Message';
+import { EditorSkeleton } from '../components/ui/Skeleton';
 import { Button, cx, SectionTitle } from '../components/ui/ui';
 import { editor, useEditorStore } from '../stores/editorStore';
 import { useRunStore } from '../stores/runStore';
@@ -104,10 +105,12 @@ function Challenge({ slug }: { slug: string }) {
         </Link>
       </Message>
     ) : (
-      <Message title="Could not load the challenge" />
+      <Message title="Could not load the challenge">
+        <Button onClick={() => void challenge.refetch()}>Try again</Button>
+      </Message>
     );
   }
-  if (challenge.data === undefined) return <Message title="Loading…" />;
+  if (challenge.data === undefined) return <EditorSkeleton />;
   const c = challenge.data;
 
   return (
