@@ -10,5 +10,6 @@ export * from './simTypes';
 export * from './protocol';
 export * from './api';
 export * from './builder';
+export * from './challenge';
 export { newId, newSlug } from './ids';
 export * from './presets';
