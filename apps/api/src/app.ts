@@ -11,6 +11,7 @@ import type { Database } from './db/client';
 import { toUserDto } from './dto';
 import type { Env } from './env';
 import { errorHandler, routeNotFound } from './http/errors';
+import { webApp } from './http/web';
 import {
   authLimiter,
   createLogger,
@@ -38,6 +39,8 @@ export interface AppDeps {
   enqueueVerification?: (submissionId: string) => Promise<void>;
   /** Submission change notifications. Without it, the live stream answers 503. */
   events?: SubmissionEvents;
+  /** The built web app to serve for every non-API path (production: one origin). */
+  webDist?: string;
 }
 
 export function createApp(env: Env, deps: AppDeps = {}): Express {
@@ -49,7 +52,13 @@ export function createApp(env: Env, deps: AppDeps = {}): Express {
   // Behind one proxy in production (M8), so rate limits see the client IP.
   if (production) app.set('trust proxy', 1);
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: { 'img-src': ["'self'", 'data:', 'https://avatars.githubusercontent.com'] },
+      },
+    }),
+  );
   app.use(requestLogger(log));
   app.use('/api', generalLimiter(limits));
   // Before body parsing: a cross-site request is refused before its body is read.
@@ -96,6 +105,7 @@ export function createApp(env: Env, deps: AppDeps = {}): Express {
   }
 
   app.use('/api', routeNotFound);
+  if (deps.webDist !== undefined) app.use(webApp(deps.webDist));
   app.use(errorHandler({ production, log }));
   return app;
 }

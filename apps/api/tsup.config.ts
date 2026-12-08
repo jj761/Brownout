@@ -3,6 +3,7 @@ import { defineConfig } from 'tsup';
 export default defineConfig({
   entry: {
     index: 'src/index.ts',
+    start: 'src/start.ts',
     'sim/simWorker': 'src/sim/simWorker.ts',
   },
   format: ['esm'],

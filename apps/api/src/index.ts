@@ -1,7 +1,10 @@
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app';
 import { createDatabase } from './db/client';
 import { loadEnv, requireDatabaseUrl } from './env';
 import { createLogger } from './http/middleware';
+import { findWebDist } from './http/web';
 import { startJobs } from './jobs/boss';
 import { verifySubmission } from './jobs/verifySubmission';
 import { SubmissionEvents } from './realtime/notify';
@@ -20,15 +23,18 @@ const jobs = await startJobs({
   verify: (id) => verifySubmission({ database, pool, log }, id),
   log,
 });
+const webDist = findWebDist(env.WEB_DIST, dirname(fileURLToPath(import.meta.url)));
 const app = createApp(env, {
   database,
   log,
   events,
   enqueueVerification: (id) => jobs.enqueueVerification(id),
+  ...(webDist !== null ? { webDist } : {}),
 });
 
 const server = app.listen(env.API_PORT, () => {
   log.info(`[api] listening on http://localhost:${env.API_PORT} (${env.NODE_ENV})`);
+  if (webDist !== null) log.info(`[api] serving the web app from ${webDist}`);
 });
 
 let stopping = false;

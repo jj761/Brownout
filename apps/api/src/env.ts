@@ -24,6 +24,8 @@ export const envSchema = z.object({
    * public source never reveals the seeds a deployment verifies with.
    */
   CHALLENGE_SEED_SECRET: z.string().min(16).optional(),
+  /** The built web app to serve. Defaults to apps/web/dist when it exists. */
+  WEB_DIST: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -43,6 +45,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (source === process.env) loadDotEnv();
   // `KEY=` with nothing after it (as in .env.example) means "not set", not an empty value.
   const set = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ''));
+  // Hosting platforms announce the port to listen on as PORT.
+  if (set.API_PORT === undefined && set.PORT !== undefined) set.API_PORT = set.PORT;
   const parsed = envSchema.safeParse(set);
   if (!parsed.success) {
     const details = parsed.error.issues
