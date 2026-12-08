@@ -1,14 +1,7 @@
 // Every demo and its fixed variant runs live at 10× and then to completion (M3 DoD).
-import { expect, test, type Page } from '@playwright/test';
-import {
-  failOnErrors,
-  loadPreset,
-  openPlay,
-  play,
-  setSpeed,
-  simSeconds,
-  waitForStatus,
-} from './helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { loadPreset, openPlay, play, setSpeed, simSeconds, waitForStatus } from './helpers';
 
 const PRESETS = [
   'The Hockey Stick',
@@ -38,7 +31,6 @@ async function runVariant(page: Page): Promise<void> {
 for (const title of PRESETS) {
   test(`preset: ${title} and its fixed variant run @presets`, async ({ page }) => {
     test.setTimeout(240_000);
-    const errors = failOnErrors(page);
     await openPlay(page);
     await loadPreset(page, title);
     await runVariant(page);
@@ -46,6 +38,5 @@ for (const title of PRESETS) {
     await page.getByRole('button', { name: 'Load the fixed variant' }).click();
     await waitForStatus(page, 'idle');
     await runVariant(page);
-    expect(errors).toEqual([]);
   });
 }

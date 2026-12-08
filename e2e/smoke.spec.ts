@@ -1,9 +1,8 @@
 // Smoke test: load a demo, run it, see charts, inject a fault.
-import { expect, test } from '@playwright/test';
-import { failOnErrors, loadPreset, openPlay, play, simSeconds } from './helpers';
+import { expect, test } from './fixtures';
+import { loadPreset, openPlay, play, simSeconds } from './helpers';
 
 test('play: run The Hockey Stick and crash the API @smoke', async ({ page }) => {
-  const errors = failOnErrors(page);
   await openPlay(page);
   await loadPreset(page, 'The Hockey Stick');
   await play(page);
@@ -19,6 +18,4 @@ test('play: run The Hockey Stick and crash the API @smoke', async ({ page }) => 
   await page.getByRole('menuitem', { name: 'Crash all' }).click();
   await page.getByRole('tab', { name: /Event log/ }).click();
   await expect(page.getByTestId('event-log')).toContainText(/Crash.*API/);
-
-  expect(errors).toEqual([]);
 });

@@ -1,7 +1,8 @@
 // M4 end to end: log in, save a design, run it with a live fault, share the run, replay
 // the link in a fresh browser context (identical results), then fork it.
 // Needs the API and Postgres (`pnpm db:up`); the config starts the API.
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
 import {
   devLogin,
   failOnErrors,
@@ -18,7 +19,6 @@ const results = (page: Page) => page.getByTestId('results');
 test('save, share and replay a run exactly, then fork it @db', async ({ page, browser }) => {
   test.setTimeout(180_000);
   const run = Date.now().toString(36);
-  const errors = failOnErrors(page);
 
   // Owner: log in from the header and save the Hockey Stick demo to their account.
   await openPlay(page);
@@ -68,6 +68,5 @@ test('save, share and replay a run exactly, then fork it @db', async ({ page, br
   await expect(viewer.getByTestId('current-user')).toContainText(`e2e-viewer-${run}`);
 
   await viewerContext.close();
-  expect(errors).toEqual([]);
   expect(viewerErrors).toEqual([]);
 });

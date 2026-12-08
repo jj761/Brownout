@@ -1,14 +1,13 @@
 // M5 end to end: open a challenge, practise locally (the starter fails), submit the
 // reference design, watch it pass live, and find yourself on the leaderboard.
 // Needs the API and Postgres (`pnpm db:up`); the config migrates, seeds and starts the API.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { CHALLENGES } from '../apps/api/src/challenges/definitions';
-import { devLogin, failOnErrors, play, setSpeed, waitForStatus } from './helpers';
+import { devLogin, play, setSpeed, waitForStatus } from './helpers';
 
 test('practise, submit and reach the leaderboard @db', async ({ page, baseURL }) => {
   test.setTimeout(240_000);
   const username = `e2e-solver-${Date.now().toString(36)}`;
-  const errors = failOnErrors(page);
   const firstContact = CHALLENGES.find((c) => c.slug === 'first-contact')!;
 
   await page.goto('/challenges');
@@ -40,6 +39,4 @@ test('practise, submit and reach the leaderboard @db', async ({ page, baseURL })
 
   await page.getByRole('link', { name: 'Leaderboard' }).click();
   await expect(page.getByRole('table', { name: 'Leaderboard' })).toContainText(username);
-
-  expect(errors).toEqual([]);
 });

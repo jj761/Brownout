@@ -5,7 +5,7 @@
 // dots at all the page runs at ~54 fps here, so the frame rate alone mostly measures the
 // machine. The overlay's own draw time is what this test guards; the 50 fps target is
 // checked by eye in a real browser with the dev meter.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { loadPreset, openPlay, play, setSpeed } from './helpers';
 
 interface Sample {
