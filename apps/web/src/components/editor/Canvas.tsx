@@ -43,6 +43,7 @@ export function Canvas({ demo = false }: { demo?: boolean } = {}) {
   const edges = useEditorStore((s) => s.design.edges);
   const selection = useEditorStore((s) => s.selection);
   const readOnly = useEditorStore((s) => s.readOnly);
+  const loads = useEditorStore((s) => s.loads);
   const [measured, setMeasured] = useState<Record<string, { width: number; height: number }>>({});
 
   const rfNodes = useMemo<SimNodeType[]>(
@@ -137,6 +138,15 @@ export function Canvas({ demo = false }: { demo?: boolean } = {}) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [demo, allMeasured, nodes, measured, rf]);
+
+  // Editor: fit each newly loaded design (a demo, a saved design) once its cards are measured.
+  // The `fitView` prop only covers the first mount.
+  const fittedLoad = useRef(-1);
+  useEffect(() => {
+    if (demo || !allMeasured || fittedLoad.current === loads) return;
+    fittedLoad.current = loads;
+    void rf.fitView({ padding: '10%' });
+  }, [demo, allMeasured, loads, rf]);
 
   if (demo) {
     return (

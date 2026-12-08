@@ -40,6 +40,8 @@ export interface EditorState extends EditorDoc {
   simRevision: number;
   /** Bumped by every change at all (drives autosave). */
   revision: number;
+  /** Bumped when a whole document is loaded: the canvas fits the new design into view. */
+  loads: number;
   readOnly: boolean;
   /** Set while solving a challenge: its physics apply to new parts, its client is locked. */
   challenge: ChallengeRules | null;
@@ -153,6 +155,7 @@ function actions(set: SetFn, get: () => EditorState) {
         lastKey: null,
         revision: s.revision + 1,
         simRevision: s.simRevision + 1,
+        loads: s.loads + 1,
       }));
     },
 
@@ -343,6 +346,7 @@ export const useEditorStore = create<EditorState & EditorActions>()((set, get) =
   dirty: false,
   simRevision: 0,
   revision: 0,
+  loads: 0,
   readOnly: false,
   challenge: null,
   dragging: false,
