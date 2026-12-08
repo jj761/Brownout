@@ -17,7 +17,7 @@ export function Difficulty({ level }: { level: ChallengeSummaryDto['difficulty']
         {[1, 2, 3, 4].map((i) => (
           <span
             key={i}
-            className={cx('size-1.5 rounded-full', i <= level ? 'bg-amber-400' : 'bg-zinc-700')}
+            className={cx('size-1.5 rounded-full', i <= level ? 'bg-amber-500' : 'bg-zinc-700')}
           />
         ))}
       </span>

@@ -45,6 +45,7 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
 
+  { files: ['apps/web/public/**/*.js'], languageOptions: { globals: globals.browser } },
   { files: ['packages/engine/src/**/*.ts'], rules: enginePurityRules },
   { files: ['packages/shared/src/**/*.ts'], rules: sharedImportRules },
 

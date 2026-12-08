@@ -2,8 +2,11 @@ import { Outlet } from 'react-router';
 import { Toaster } from 'sonner';
 import { LoginDialog } from './components/auth/LoginDialog';
 import { Header } from './components/Header';
+import { ShortcutsDialog } from './components/ShortcutsDialog';
+import { useThemeStore } from './stores/themeStore';
 
 export function App() {
+  const theme = useThemeStore((s) => s.theme);
   return (
     <div className="flex h-full flex-col">
       <Header />
@@ -11,7 +14,8 @@ export function App() {
         <Outlet />
       </main>
       <LoginDialog />
-      <Toaster theme="dark" position="bottom-right" richColors closeButton />
+      <ShortcutsDialog />
+      <Toaster theme={theme} position="bottom-right" richColors closeButton />
     </div>
   );
 }

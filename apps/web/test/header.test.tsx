@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../src/routes';
@@ -46,5 +46,23 @@ describe('app shell', () => {
     cleanup();
     renderApp({ id: 'u1', username: 'ada', avatarUrl: null });
     expect((await screen.findByTestId('current-user')).textContent).toBe('ada');
+  });
+
+  it('switches to the light theme and remembers it', async () => {
+    document.documentElement.className = 'dark';
+    renderApp();
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch to the light theme' }));
+    expect(document.documentElement.className).toBe('light');
+    expect(localStorage.getItem('brownout:theme')).toBe('light');
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to the dark theme' }));
+    expect(document.documentElement.className).toBe('dark');
+    expect(localStorage.getItem('brownout:theme')).toBe('dark');
+  });
+
+  it('opens the keyboard shortcuts with ?', async () => {
+    renderApp();
+    await screen.findByRole('link', { name: 'Brownout' });
+    fireEvent.keyDown(document.body, { key: '?' });
+    expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeTruthy();
   });
 });

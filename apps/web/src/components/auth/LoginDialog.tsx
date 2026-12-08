@@ -33,7 +33,7 @@ export function LoginDialog() {
           </Dialog.Description>
           <a
             href="/api/auth/github"
-            className="mt-4 flex h-9 items-center justify-center gap-2 rounded-lg bg-zinc-100 text-sm font-medium text-zinc-900 hover:bg-white"
+            className="mt-4 flex h-9 items-center justify-center gap-2 rounded-lg bg-zinc-100 text-sm font-medium text-zinc-900 hover:opacity-90"
           >
             <LogIn className="size-4" aria-hidden /> Continue with GitHub
           </a>

@@ -17,8 +17,8 @@ const REFRESH_MS = 100;
 
 const AXIS = {
   stroke: '#71717a',
-  grid: { stroke: '#27272a', width: 1 },
-  ticks: { stroke: '#27272a', width: 1 },
+  grid: { stroke: 'rgb(127 127 127 / 0.2)', width: 1 },
+  ticks: { stroke: 'rgb(127 127 127 / 0.2)', width: 1 },
   font: '10px "JetBrains Mono", monospace',
 };
 
