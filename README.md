@@ -4,6 +4,15 @@
 simulator that runs in the browser: draw an architecture, send traffic through it, break
 things on purpose, and watch latency, throughput, queues, replica health and cost react live.
 
+![The Brownout landing page: "Backend system design simulator", with the real editor running the Retry Storm demo in the hero](docs/media/landing.png)
+
+[![Watch the 2½-minute walkthrough of every feature](docs/media/walkthrough-poster.png)](docs/media/walkthrough.mp4)
+
+_The full walkthrough (MP4, 2:33, no sound, captioned): the landing page, a demo failing and its
+fix, live chaos, editing, saving and sharing, a challenge verified on the server, the
+leaderboard, saved designs, keyboard shortcuts and the dark theme.
+[Chapters](#walkthrough) are listed below._
+
 ![Retry Storm: a 10-second database slowdown that the system never recovers from, then the fixed design riding it out](docs/media/retry-storm.gif)
 
 _The Retry Storm demo at 10×: a 10-second database slowdown triggers immediate client
@@ -12,6 +21,13 @@ retries that keep the system overloaded long after the database recovers. The fi
 
 **Try it:** run it locally in a few minutes ([Getting started](#getting-started)), or deploy
 your own copy with [docs/DEPLOY.md](docs/DEPLOY.md).
+
+**Contents:** [Why](#why) · [Walkthrough](#walkthrough) · [A tour of the app](#a-tour-of-the-app) ·
+[How it works](#how-it-works) · [Validation](#validation) · [Performance](#performance) ·
+[Failure modes](#failure-modes-you-can-reproduce) · [Features](#features) ·
+[Design](#design) · [Getting started](#getting-started) · [Usage](#usage) ·
+[Testing](#testing) · [Design decisions](#design-decisions-and-trade-offs) ·
+[Limitations](#limitations)
 
 ## Why
 
@@ -25,6 +41,140 @@ Brownout lets you build the diagram and then run it. Every component is a queue 
 workers, every request is simulated individually, and the numbers come from a simulation
 engine that is checked against queueing theory, so what you see is what that design does
 under that load.
+
+## Walkthrough
+
+[The walkthrough video](docs/media/walkthrough.mp4) runs 2:33 and is captioned throughout.
+Chapters:
+
+| Time | What it shows                                                                         |
+| ---- | ------------------------------------------------------------------------------------- |
+| 0:00 | The landing page: the live demo in the hero, _Before_ and _After the fix_             |
+| 0:28 | The sandbox: picking a demo and reading its explanation                               |
+| 0:33 | Retry Storm at 10×: the database slows down and failures cascade up the graph         |
+| 0:44 | Inspecting a component, the event log, and the results of a finished run              |
+| 1:02 | The fixed variant, with every API replica crashed and recovered while it runs         |
+| 1:16 | Adding a component from the palette, validation, undo                                 |
+| 1:22 | Logging in, saving to My designs, and sharing a link that replays the run             |
+| 1:40 | A challenge: the brief, a practice run, submitting, and the server's verdict per seed |
+| 2:04 | The leaderboard and a passing submission                                              |
+| 2:12 | My designs, the keyboard shortcuts, and the dark theme                                |
+
+The video, the GIFs and the screenshots below are recorded from the running app by
+`pnpm demo:media` and `pnpm demo:gif` ([scripts/](scripts/)), so they can be regenerated after a
+change to the interface.
+
+## A tour of the app
+
+### The landing page
+
+The landing page runs the real editor in its hero: the Retry Storm demo plays live at 2×, and
+_After the fix_ switches it to the repaired design on the same traffic. Below it, one screen each
+explains the queueing model, the chaos menu, and the five challenges.
+
+![The landing page's challenge section: five challenges with their level and what happens in each](docs/media/landing-challenges.png)
+
+### The sandbox and its demos
+
+`/play` opens the editor. The left sidebar lists the five demos and the component palette; the
+right side is the inspector; the bottom panel holds the charts, the event log and the results.
+Each demo comes with an explanation of what to watch and how to fix it, and a link to load the
+fixed variant.
+
+![The editor 40 simulated seconds into Retry Storm, with the demo's explanation in the sidebar: the users, load balancer and API fail while the database is healthy again](docs/media/editor-retry-storm.png)
+
+Above: Retry Storm at 40 s. The database (right) has recovered, but the API is saturated by
+retries: its queue is full (5.0k of 5.0k), p99 is 1.38 s, and the failures run back up to the
+users. Every component is drawn as a card:
+
+<img src="docs/media/node-card.png" alt="The API's card: name and type, a fail status, two replica glyphs, calls, p99, a full utilization bar and a full queue bar" width="240">
+
+- **Header:** the name, the component type, and a status glyph: a check for healthy, a
+  triangle for degraded, an octagon for failing. Status never relies on colour alone.
+- **Replica glyphs:** one per replica, each state with its own shape: a filled square is up, a
+  hollow centre busy, a half-filled square slow, pause bars hung, a cross down, a dashed outline
+  provisioning, an arrow draining.
+- **Readouts:** calls per second, p99 latency, failures per second, and utilization and queue
+  bars, which turn hatched when they fill.
+- **Edges** are drawn thicker with more traffic and coloured by the health of the calls on them.
+
+### Inspector, event log and results
+
+Selecting a component opens it in the inspector (right), with every parameter, its unit and a
+short explanation; it also estimates the component's capacity from the current settings. When a
+run finishes, the Results tab shows the SLO outcome, latency percentiles, goodput, retries and
+the cost per hour, with a table per component below, and the timeline scrubs back through the
+run.
+
+![The finished Retry Storm run: the API selected in the inspector, and the results tab with a 19.63% success ratio, 79.99% error rate, p99 889 ms and $0.51/h](docs/media/results.png)
+
+### Chaos while it runs
+
+Every component has a chaos menu (its ⚡ button, or right-click): crash one replica or all of
+them, hang or slow a replica, inject a 20% error rate, then recover. Connections can be
+partitioned, and _Zones_ takes a whole availability zone down. Faults injected live are recorded
+with the run, so a shared link replays them exactly.
+
+![Crashing every API replica of the fixed Retry Storm design while it runs, then recovering them](docs/media/chaos.gif)
+
+![The charts after the crash: throughput turns to unavailable while the replicas are down, and latency and throughput return after the recovery](docs/media/charts-chaos.png)
+
+### Saving and sharing
+
+Logging in (GitHub, or a username-only login in development) lets you save designs to your
+account. _Share_ creates a link that replays the exact run, with the same design, scenario,
+seed and faults. Anyone with the link sees it read-only and can fork it into their own designs.
+
+<img src="docs/media/share-dialog.png" alt="The share dialog: anyone with the link sees this design read-only and can replay the exact run" width="520">
+
+![A shared snapshot of the fixed Retry Storm design: read-only, shared by demo, with its seed and a Fork button](docs/media/shared-snapshot.png)
+
+### Challenges
+
+Five challenges fix the traffic, the faults and the hardware prices, and set the goals. Only the
+components a challenge allows appear in its palette. A practice run in the browser is judged
+exactly like a submission; _Submit_ sends the design to the server, which runs it on five hidden
+seeds and streams the verdict back seed by seed.
+
+![The challenges list: five challenges with their level, status and leaderboard](docs/media/challenges.png)
+
+![First Contact: the brief and goals on the left, only the allowed components in the palette, and a practice verdict that missed the p99 and error-rate goals](docs/media/challenge-practice.png)
+
+![The First Contact challenge in motion: the starter design's practice run misses its goals, then the submission fails on all five hidden seeds](docs/media/challenge.gif)
+
+The submission page shows each hidden seed with its latency, error rate and cost against the
+goals, so a failing design says what to fix:
+
+![A failed submission: each hidden seed's p99 latency, error rate and cost against the goals](docs/media/submission-failed.png)
+
+![A passing submission: every goal met on every hidden seed](docs/media/submission-passed.png)
+
+Designs that pass are ranked by cost on each challenge's leaderboard. (The screenshot is from
+a local database, where the players are test accounts.)
+
+![The First Contact leaderboard: rank, player, cost per hour and when it was verified](docs/media/leaderboard.png)
+
+### My designs, the keyboard, and the dark theme
+
+![My designs: saved designs with their update time, Duplicate and Delete](docs/media/designs.png)
+
+<img src="docs/media/shortcuts.png" alt="The keyboard shortcuts dialog" width="360">
+
+Everything works from the keyboard; press `?` anywhere for the shortcuts. The dark theme keeps
+the same status colours and glyphs:
+
+![The Thundering Herd demo in the dark theme, after the cache restart sends the read load to the database](docs/media/editor-dark.png)
+
+### On a phone
+
+The landing page and shared links work on phones; editing needs a screen at least 1024 px wide.
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/media/phone-landing.png" alt="The landing page on a phone" width="300"></td>
+    <td width="50%" align="center"><img src="docs/media/phone-shared.png" alt="A shared snapshot on a phone, read-only" width="300"></td>
+  </tr>
+</table>
 
 ## How it works
 
@@ -108,8 +258,9 @@ nothing: calls, events and queues live in typed arrays. See
 [ENGINE.md, Performance](docs/ENGINE.md#10-performance).
 
 In the browser, the editor re-renders about 12 times a second during a run at 10× (the request
-animation draws on its own canvas), and the landing page scores 93–94 for performance and 100
-for accessibility in Lighthouse (desktop).
+animation draws on its own canvas), and the landing page scores 93 for performance (the median
+of three runs) and 100 for accessibility and best practices in Lighthouse (desktop, production
+build).
 
 ## Failure modes you can reproduce
 
@@ -141,7 +292,20 @@ The engine's scenario tests assert each of these outcomes on five seeds.
   browser, then submit: the server runs your design on five hidden seeds, streams the verdict
   live, and ranks passing designs by cost on a leaderboard.
 - **Light and dark themes**, keyboard shortcuts (press `?` for the list), and a palette and
-  inspector that work from the keyboard.
+  inspector that work from the keyboard. Status is shown by shape as well as colour.
+- **Phones:** the landing page and shared links work on small screens.
+
+## Design
+
+The interface follows one design system for the landing page and the tool, described in
+[DESIGN.md](DESIGN.md): Reddit Sans with JetBrains Mono for seeds and ids, a cool grey ground
+with one cobalt accent, sharp corners and hairline borders, a light default theme and a dark
+one. Text is never smaller than 13 px and numbers are tabular. Ok, warn and fail each have their
+own colour and glyph, and failing bars are hatched, so no state depends on telling colours apart.
+Motion is used only where it carries information, and it stops under reduced motion.
+
+[docs/design/](docs/design/) holds the audit of the previous interface with its screenshots
+(`before/`), the comp, and the same views after the redesign (`after/`).
 
 ## Tech stack
 
@@ -224,6 +388,7 @@ pnpm sim --design design.json --scenario scenario.json --seed abc
 pnpm validate                                   # regenerate docs/VALIDATION.md
 pnpm bench                                      # engine benchmark
 pnpm demo:gif                                   # re-record the GIF (needs pnpm dev and ffmpeg)
+pnpm demo:media                                 # re-record the walkthrough and screenshots
 ```
 
 Demo ids: `hockey-stick`, `retry-storm`, `thundering-herd`, `gray-failure`, `queue-rescue`.
@@ -253,8 +418,9 @@ packages/
   engine/     Discrete-event simulation engine, CLI, validation and benchmark
   shared/     Schemas, defaults, validation, frame layout, presets, pricing, challenge rules
 e2e/          Playwright tests
-scripts/      Demo GIF recorder
-docs/         Architecture, engine semantics, validation report, decisions, demo script
+scripts/      Recorders for the demo GIF, the walkthrough video and the screenshots
+docs/         Architecture, engine semantics, validation report, decisions, demo script,
+              design audit and screenshots (design/), README media (media/)
 ```
 
 ## Design decisions and trade-offs
@@ -293,7 +459,8 @@ The full log with reasons is in [docs/DECISIONS.md](docs/DECISIONS.md). The main
   time, and traffic to 100,000 requests per second.
 - Live speed depends on one CPU core in the browser; very busy designs fall behind the chosen
   speed, and the run clock says so ("lagging").
-- The editor needs a screen at least 1024 px wide.
+- Editing needs a screen at least 1024 px wide; on smaller screens the landing page and shared
+  links work, and the editing pages say so.
 - GitHub is the only login provider, and challenge verification runs inside the API process:
   fine for one server, not for a large fleet.
 
