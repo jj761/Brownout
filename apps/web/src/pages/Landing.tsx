@@ -166,7 +166,7 @@ export default function Landing() {
                   <tr key={c.title}>
                     <th scope="row">{c.title}</th>
                     <td>
-                      <span className="level" aria-label={`Level ${c.level} of 4`}>
+                      <span className="level" role="img" aria-label={`Level ${c.level} of 4`}>
                         {[1, 2, 3, 4].map((i) => (
                           <i key={i} className={i <= c.level ? 'on' : undefined} />
                         ))}
