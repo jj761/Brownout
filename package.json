@@ -28,7 +28,8 @@
     "sim": "tsx packages/engine/bin/cli.ts",
     "validate": "tsx packages/engine/bin/validate.ts",
     "bench": "tsx packages/engine/bench/engine.bench.ts",
-    "demo:gif": "tsx scripts/demo-gif.ts"
+    "demo:gif": "tsx scripts/demo-gif.ts",
+    "demo:media": "tsx scripts/readme-media.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

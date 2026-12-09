@@ -43,6 +43,15 @@ async function record(dir: string): Promise<{ video: string; startS: number }> {
     colorScheme: 'dark',
     recordVideo: { dir, size: SIZE },
   });
+  // Hide the dev server's fps meter on the overlay; production builds do not have it.
+  await context.addInitScript(() => {
+    addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style');
+      style.textContent =
+        'div.pointer-events-none.absolute.top-2.right-2.tabular-nums { display: none }';
+      document.head.appendChild(style);
+    });
+  });
   const started = Date.now();
   const page = await context.newPage();
   await page.goto(`${BASE_URL}/play`);
