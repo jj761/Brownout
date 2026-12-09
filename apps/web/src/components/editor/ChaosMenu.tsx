@@ -7,10 +7,8 @@ import { useEditorStore } from '../../stores/editorStore';
 import { useRunStore } from '../../stores/runStore';
 import { useChaosMenu } from './chaosMenuStore';
 
-const item =
-  'flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-zinc-200 outline-none select-none data-[disabled]:cursor-default data-[disabled]:text-zinc-600 data-[highlighted]:bg-zinc-800';
-const content =
-  'z-50 min-w-48 rounded-lg border border-zinc-700 bg-zinc-900 p-1 shadow-xl shadow-black/40';
+const item = 'menu-item';
+const content = 'float z-50 min-w-48 p-1';
 
 function touches(f: Fault, id: string): boolean {
   return ('nodeId' in f && f.nodeId === id) || (f.kind === 'partition' && f.edgeId === id);
@@ -41,7 +39,10 @@ export function ChaosMenu() {
       const sub = (label: string, make: (r: number | 'all') => Fault) => (
         <DropdownMenu.Sub>
           <DropdownMenu.SubTrigger className={item} disabled={!live}>
-            {label} <span className="ml-auto text-zinc-500">▸</span>
+            {label}{' '}
+            <span className="ml-auto text-muted" aria-hidden>
+              ›
+            </span>
           </DropdownMenu.SubTrigger>
           <DropdownMenu.Portal>
             <DropdownMenu.SubContent className={content} sideOffset={4}>
@@ -61,7 +62,7 @@ export function ChaosMenu() {
       );
       body = (
         <>
-          <DropdownMenu.Label className="px-2 py-1 text-xs text-zinc-500">
+          <DropdownMenu.Label className="px-2 py-1 text-xs text-muted">
             {live ? `Chaos: ${node.name}` : 'Start the run to inject faults'}
           </DropdownMenu.Label>
           {sub('Crash replica', (r) => ({ kind: 'crash', nodeId: node.id, replica: r }))}
@@ -81,7 +82,7 @@ export function ChaosMenu() {
           >
             Error 20%
           </DropdownMenu.Item>
-          <DropdownMenu.Separator className="my-1 h-px bg-zinc-800" />
+          <DropdownMenu.Separator className="my-1 h-px bg-line" />
           <DropdownMenu.Item
             className={item}
             disabled={!live || active.length === 0}
@@ -99,7 +100,7 @@ export function ChaosMenu() {
     const partitioned = active.filter((f) => f.fault.kind === 'partition');
     body = (
       <>
-        <DropdownMenu.Label className="px-2 py-1 text-xs text-zinc-500">
+        <DropdownMenu.Label className="px-2 py-1 text-xs text-muted">
           {live ? 'Network' : 'Start the run to inject faults'}
         </DropdownMenu.Label>
         {partitioned.length === 0 ? (

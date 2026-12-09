@@ -1,6 +1,9 @@
-// Demo library: the built-in failure modes, each with a fixed variant.
+// Demo library: the built-in failure modes, each with a fixed variant. The active demo's
+// explanation opens under it in the sidebar, so it never covers the design on the canvas.
 import { listPresets, type Preset } from '@brownout/shared';
-import { Flame } from 'lucide-react';
+import { X } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { StatusIcon } from '../ui/status';
 import { SectionTitle, cx } from '../ui/ui';
 
 const PRESETS = listPresets();
@@ -12,14 +15,19 @@ export function presetById(id: string | null): Preset | undefined {
 export function PresetSidebar({
   active,
   onLoad,
+  explanation,
 }: {
   active: string | null;
   onLoad: (p: Preset) => void;
+  /** Shown under the active demo. */
+  explanation?: ReactNode;
 }) {
   return (
     <section aria-label="Demos">
-      <SectionTitle>Demos</SectionTitle>
-      <ul className="space-y-1">
+      <div className="px-4">
+        <SectionTitle>Demos</SectionTitle>
+      </div>
+      <ul>
         {PRESETS.map((p) => (
           <li key={p.id}>
             <button
@@ -27,20 +35,14 @@ export function PresetSidebar({
               onClick={() => onLoad(p)}
               aria-current={active === p.id ? 'true' : undefined}
               className={cx(
-                'w-full rounded-lg border px-2.5 py-2 text-left transition-colors',
-                active === p.id
-                  ? 'border-amber-500/50 bg-amber-500/10'
-                  : 'border-transparent hover:border-zinc-800 hover:bg-zinc-900',
+                'w-full border-l-2 py-2 pr-4 pl-[14px] text-left transition-colors duration-150',
+                active === p.id ? 'border-action bg-ink/5' : 'border-transparent hover:bg-ink/5',
               )}
             >
-              <span className="flex items-center gap-1.5 text-sm font-medium text-zinc-100">
-                <Flame className="size-3.5 text-amber-400" aria-hidden />
-                {p.title}
-              </span>
-              <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500">
-                {p.summary}
-              </span>
+              <span className="block text-sm font-medium">{p.title}</span>
+              <span className="mt-0.5 block text-xs text-muted">{p.summary}</span>
             </button>
+            {active === p.id && explanation}
           </li>
         ))}
       </ul>
@@ -61,41 +63,33 @@ export function ExplanationCard({
 }) {
   return (
     <div
-      className="absolute top-3 left-3 z-20 w-80 rounded-xl border border-zinc-700 bg-zinc-900/95 p-4 shadow-xl shadow-black/40 backdrop-blur"
+      className="mx-4 mt-1 mb-3 border-t border-line pt-3 text-xs"
       role="region"
       aria-label={`${preset.title} explanation`}
     >
-      <div className="flex items-start gap-2">
-        <h2 className="flex-1 text-sm font-semibold">
-          {preset.title}
-          {variant === 'fixed' && (
-            <span className="ml-2 rounded bg-emerald-950 px-1.5 py-0.5 text-[10px] text-emerald-300">
-              fixed
-            </span>
+      <div className="flex items-center gap-2">
+        <p className="flex flex-1 items-center gap-1.5 font-medium">
+          {variant === 'fixed' ? (
+            <>
+              <StatusIcon status="ok" className="size-3.5" /> Fixed variant loaded
+            </>
+          ) : (
+            'What to watch'
           )}
-        </h2>
+        </p>
         <button
           type="button"
           aria-label="Close explanation"
-          className="text-zinc-500 hover:text-zinc-200"
+          className="grid size-7 place-items-center rounded-sm text-muted transition-colors duration-150 hover:bg-ink/5 hover:text-ink"
           onClick={onClose}
         >
-          ×
+          <X className="size-4" aria-hidden />
         </button>
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-zinc-300">
-        <span className="font-semibold text-amber-300">Watch: </span>
-        {preset.explanation.watch}
-      </p>
-      <p className="mt-2 text-xs leading-relaxed text-zinc-300">
-        <span className="font-semibold text-emerald-300">Fix: </span>
-        {preset.explanation.fix}
-      </p>
-      <button
-        type="button"
-        onClick={onSwitch}
-        className="mt-3 h-7 rounded-lg border border-zinc-700 px-2.5 text-xs font-medium text-zinc-100 hover:bg-zinc-800"
-      >
+      <p className="mt-1">{preset.explanation.watch}</p>
+      <p className="mt-3 font-medium">How to fix it</p>
+      <p className="mt-1">{preset.explanation.fix}</p>
+      <button type="button" onClick={onSwitch} className="text-link mt-3 text-xs">
         {variant === 'broken' ? 'Load the fixed variant' : 'Back to the original'}
       </button>
     </div>

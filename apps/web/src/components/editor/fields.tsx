@@ -18,8 +18,7 @@ export function firstIssue(
 /** Commits a value; returns an error message if it was rejected. */
 export type Commit = (value: unknown) => string | null;
 
-const inputCls =
-  'h-8 w-full min-w-0 rounded-md border border-zinc-700 bg-zinc-900 px-2 font-mono text-sm text-zinc-100 outline-none focus:border-amber-500 disabled:text-zinc-500';
+const inputCls = 'field tabular-nums';
 
 function fmt(v: number): string {
   return String(Number(v.toFixed(6)));
@@ -40,16 +39,16 @@ export function FieldShell({
 }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-xs font-medium text-zinc-300">
+      <label htmlFor={id} className="block text-xs font-medium">
         {label}
       </label>
       {children}
       {error ? (
-        <p role="alert" className="text-xs text-red-400">
+        <p role="alert" className="text-xs font-medium text-fail-ink">
           {error}
         </p>
       ) : help ? (
-        <p className="text-[11px] leading-snug text-zinc-500">{help}</p>
+        <p className="text-xs text-muted">{help}</p>
       ) : null}
     </div>
   );
@@ -95,11 +94,11 @@ export function NumberInput({
     onError?.(onCommit(n / scale));
   };
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="relative flex items-center">
       <input
         id={id}
         aria-label={ariaLabel}
-        className={inputCls}
+        className={cx(inputCls, unit && 'pr-14')}
         inputMode="decimal"
         type="text"
         value={shown}
@@ -112,7 +111,9 @@ export function NumberInput({
           onError?.(null);
         }}
       />
-      {unit && <span className="shrink-0 text-xs text-zinc-500">{unit}</span>}
+      {unit && (
+        <span className="pointer-events-none absolute right-2 text-xs text-muted">{unit}</span>
+      )}
     </div>
   );
 }
@@ -136,7 +137,7 @@ export function SelectInput({
     <select
       id={id}
       aria-label={ariaLabel}
-      className={cx(inputCls, 'font-sans')}
+      className={cx(inputCls, 'pr-7')}
       value={String(value)}
       disabled={disabled}
       onChange={(e) => {
@@ -176,14 +177,14 @@ export function Toggle({
       disabled={disabled}
       onClick={() => onCommit(!checked)}
       className={cx(
-        'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50',
-        checked ? 'bg-amber-500' : 'bg-zinc-700',
+        'relative inline-flex h-[18px] w-8 shrink-0 items-center rounded-full transition-colors duration-150 disabled:opacity-50',
+        checked ? 'bg-action' : 'bg-ink/25',
       )}
     >
       <span
         className={cx(
-          'inline-block size-4 rounded-full bg-white shadow transition-transform',
-          checked ? 'translate-x-4.5' : 'translate-x-0.5',
+          'inline-block size-3.5 rounded-full bg-raised transition-transform duration-150',
+          checked ? 'translate-x-4' : 'translate-x-0.5',
         )}
       />
     </button>
@@ -279,10 +280,10 @@ export function StatusesInput({
   return (
     <div className="grid grid-cols-2 gap-x-3 gap-y-1">
       {RETRYABLE_STATUSES.map((s) => (
-        <label key={s} className="flex items-center gap-1.5 text-xs text-zinc-300">
+        <label key={s} className="flex min-h-7 items-center gap-2 text-xs">
           <input
             type="checkbox"
-            className="accent-amber-500"
+            className="accent-(--action)"
             checked={value.includes(s)}
             disabled={disabled}
             onChange={(e) =>
@@ -353,15 +354,15 @@ export function MetaField({
       return (
         <div className="flex items-start justify-between gap-3">
           <div>
-            <label htmlFor={id} className="block text-xs font-medium text-zinc-300">
+            <label htmlFor={id} className="block text-xs font-medium">
               {field.label}
             </label>
             {error ? (
-              <p role="alert" className="text-xs text-red-400">
+              <p role="alert" className="text-xs font-medium text-fail-ink">
                 {error}
               </p>
             ) : (
-              <p className="text-[11px] leading-snug text-zinc-500">{field.help}</p>
+              <p className="text-xs text-muted">{field.help}</p>
             )}
           </div>
           <Toggle id={id} checked={value === true} onCommit={commit} disabled={disabled} />
@@ -423,8 +424,8 @@ export function ConfigForm({
         />
       ))}
       {advanced.length > 0 && (
-        <details className="group rounded-lg border border-zinc-800 px-3 py-2">
-          <summary className="cursor-pointer text-xs font-medium text-zinc-400 select-none">
+        <details className="group border-t border-line pt-3">
+          <summary className="flex h-7 cursor-pointer items-center text-sm font-medium select-none">
             Advanced
           </summary>
           <div className="mt-3 space-y-3">

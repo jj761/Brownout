@@ -73,18 +73,22 @@ export function ShareButton({ designId }: { designId?: string }) {
         onOpenChange={(o) => (o ? undefined : setState({ kind: 'closed' }))}
       >
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
-          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl">
-            <Dialog.Title className="text-base font-semibold">Share this run</Dialog.Title>
-            <Dialog.Description className="mt-1 text-sm text-zinc-400">
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgb(11_12_14/0.45)]" />
+          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[28rem] -translate-x-1/2 -translate-y-1/2 float p-6">
+            <Dialog.Title className="text-base font-medium tracking-[-0.01em]">
+              Share this run
+            </Dialog.Title>
+            <Dialog.Description className="mt-1 text-sm text-muted">
               Anyone with the link sees this design read-only and can replay the exact run: same
               scenario, same seed.
             </Dialog.Description>
             {state.kind === 'creating' && (
-              <p className="mt-4 text-sm text-zinc-400">Creating link…</p>
+              <p role="status" className="mt-4 text-sm text-muted">
+                Creating the link…
+              </p>
             )}
             {state.kind === 'failed' && (
-              <p role="alert" className="mt-4 text-sm text-red-400">
+              <p role="alert" className="mt-4 text-sm text-fail-ink">
                 {state.message}
               </p>
             )}
@@ -97,7 +101,7 @@ export function ShareButton({ designId }: { designId?: string }) {
                     aria-label="Share link"
                     data-testid="share-url"
                     onFocus={(e) => e.currentTarget.select()}
-                    className="h-9 min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2 font-mono text-xs"
+                    className="field flex-1 font-mono text-xs"
                   />
                   <Button variant="primary" onClick={() => void copy(state.url)}>
                     {copied ? (
@@ -109,7 +113,7 @@ export function ShareButton({ designId }: { designId?: string }) {
                   </Button>
                 </div>
                 {state.faults > 0 && (
-                  <p className="mt-2 text-xs text-zinc-500">
+                  <p className="mt-2 text-xs text-muted">
                     Includes {state.faults} fault{state.faults === 1 ? '' : 's'} injected during
                     this run, replayed at the same moments.
                   </p>

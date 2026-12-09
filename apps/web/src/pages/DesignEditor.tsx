@@ -121,7 +121,7 @@ function DesignEditor({ id }: { id: string }) {
     return (
       <Message title="Design not found">
         It may have been deleted, or it belongs to someone else.{' '}
-        <Link to="/designs" className="text-amber-400 hover:underline">
+        <Link to="/designs" className="text-link">
           Back to My designs
         </Link>
       </Message>
@@ -151,7 +151,7 @@ function DesignEditor({ id }: { id: string }) {
             >
               <Save className="size-4" aria-hidden /> {saving ? 'Saving…' : 'Save'}
             </Button>
-            <span className="text-xs text-zinc-500" data-testid="save-state">
+            <span className="text-xs text-muted" data-testid="save-state">
               {dirty ? 'Unsaved changes' : 'Saved'}
             </span>
             <ShareButton designId={id} />
@@ -160,12 +160,12 @@ function DesignEditor({ id }: { id: string }) {
       />
       <Dialog.Root open={conflict} onOpenChange={setConflict}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
-          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl">
-            <Dialog.Title className="text-base font-semibold">
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgb(11_12_14/0.45)]" />
+          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[26rem] -translate-x-1/2 -translate-y-1/2 float p-6">
+            <Dialog.Title className="text-base font-medium tracking-[-0.01em]">
               This design changed elsewhere
             </Dialog.Title>
-            <Dialog.Description className="mt-1 text-sm text-zinc-400">
+            <Dialog.Description className="mt-1 text-sm text-muted">
               It was saved from another tab or device since you opened it. Reload it and lose your
               changes here, or keep your changes as a new copy.
             </Dialog.Description>

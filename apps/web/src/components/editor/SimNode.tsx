@@ -1,5 +1,6 @@
-// Node card: icon, name, replica dots, utilization and queue bars,
-// throughput, a type-specific badge, utilization heat border and validation outline.
+// Node card, laid out as an instrument readout: type badge, name and health glyph; replica
+// glyphs; two live figures; failures per second; utilization and queue meters. Health sets
+// the border (1px when fine, 2px at warn and fail) and is always carried by a glyph too.
 import { replicaCount, type DesignNode } from '@brownout/shared';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { Zap } from 'lucide-react';
@@ -9,6 +10,7 @@ import { useNodeStats, type NodeStats } from '../../hooks/useRunData';
 import { useEditorStore } from '../../stores/editorStore';
 import { useRunStore } from '../../stores/runStore';
 import { useValidationStore } from '../../stores/validationStore';
+import { levelStatus, StatusIcon, type Status } from '../ui/status';
 import { compact, cx, fmtMs } from '../ui/ui';
 import { openChaosMenu } from './chaosMenuStore';
 import { dotState, ReplicaDots, type DotState } from './ReplicaDots';
@@ -16,12 +18,6 @@ import { dotState, ReplicaDots, type DotState } from './ReplicaDots';
 /** `demo`: shown on the landing page, without the chaos button. */
 export type SimNodeData = { nodeId: string; demo?: boolean };
 export type SimNodeType = Node<SimNodeData, 'sim'>;
-
-function heat(util: number): string {
-  if (util >= 0.85) return 'border-red-500';
-  if (util >= 0.6) return 'border-amber-500';
-  return 'border-emerald-600';
-}
 
 function workersOf(node: DesignNode): number {
   switch (node.type) {
@@ -48,58 +44,115 @@ function queueOf(node: DesignNode, s: NodeStats): [number, number] | null {
   }
 }
 
-const CB_STATES = ['closed', 'open', 'half-open'];
+/** Zeroed stats, to ask whether a type has a queue before the first frame. */
+const EMPTY = { queueLen: 0, replicasTotal: 1, extraA: 0 } as NodeStats;
 
-function badge(node: DesignNode, s: NodeStats): { text: string; tone: string } | null {
+const CB_STATES = ['closed', 'open', 'half-open'] as const;
+const CB_TEXT = {
+  closed: 'Closed',
+  open: 'Open · failing fast',
+  'half-open': 'Half-open · probing',
+};
+const CB_STATUS: Record<string, Status> = { closed: 'ok', open: 'fail', 'half-open': 'warn' };
+
+const STATUS_NAME: Record<Status, string> = {
+  ok: 'healthy',
+  warn: 'under strain',
+  fail: 'failing',
+  neutral: 'not running',
+};
+
+const BORDER: Record<Status, string> = {
+  ok: 'border border-ok p-[11px]',
+  warn: 'border-2 border-warn p-[10px]',
+  fail: 'border-2 border-fail p-[10px]',
+  neutral: 'border border-line-strong p-[11px]',
+};
+
+const FILL: Record<Status, string> = {
+  ok: 'bg-ok',
+  warn: 'bg-warn',
+  fail: 'bg-fail hatch',
+  neutral: 'bg-neutral',
+};
+
+type Figure = { label: string; value: string; unit?: string; bad?: boolean };
+
+/** The second figure: what matters most for this type besides throughput. */
+function secondFigure(node: DesignNode, s: NodeStats): Figure | null {
   switch (node.type) {
     case 'cache':
       return Number.isFinite(s.extraA)
-        ? { text: `hit ${(s.extraA * 100).toFixed(0)}%`, tone: 'text-sky-300' }
+        ? { label: 'hit rate', value: (s.extraA * 100).toFixed(0), unit: '%' }
         : null;
     case 'messageQueue':
-      return {
-        text: `backlog ${compact(s.extraA)}${s.extraB > 1000 ? ` · ${fmtMs(s.extraB)}` : ''}`,
-        tone: s.extraA > 0 ? 'text-amber-300' : 'text-zinc-400',
-      };
-    case 'circuitBreaker': {
-      const st = CB_STATES[s.extraA] ?? '?';
-      return {
-        text: st,
-        tone:
-          st === 'closed' ? 'text-emerald-300' : st === 'open' ? 'text-red-300' : 'text-amber-300',
-      };
-    }
+      return { label: 'backlog', value: compact(s.extraA) };
     case 'rateLimiter':
-      return {
-        text: `${compact(s.extraA)} tokens`,
-        tone: s.extraA < 1 ? 'text-red-300' : 'text-zinc-400',
-      };
-    case 'database':
-      return s.extraA > 0 ? { text: `primary ${s.extraA}`, tone: 'text-amber-300' } : null;
+      return { label: 'tokens', value: compact(s.extraA), bad: s.extraA < 1 };
     case 'loadBalancer':
-      return { text: `${s.extraA} healthy`, tone: 'text-zinc-400' };
-    default:
+      return { label: 'healthy', value: String(s.extraA) };
+    case 'circuitBreaker':
       return null;
+    default:
+      return Number.isFinite(s.localP99) ? splitMs('p99', s.localP99) : null;
   }
 }
 
-function Bar({ value, label, tone }: { value: number; label: string; tone: string }) {
-  const pct = Math.max(0, Math.min(1, value)) * 100;
+function splitMs(label: string, ms: number): Figure {
+  const t = fmtMs(ms);
+  const m = /^([\d.,]+)\s*(\D+)$/.exec(t);
+  return m ? { label, value: m[1]!, unit: m[2]! } : { label, value: t };
+}
+
+function Fig({ f }: { f: Figure }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-8 shrink-0 text-[10px] text-zinc-500">{label}</span>
+    <div className={cx('min-w-0', f.bad && 'text-fail-ink')}>
+      <span className={cx('block text-xs', f.bad ? 'text-fail-ink' : 'text-muted')}>{f.label}</span>
+      <span className="text-[20px] leading-6 font-medium tracking-[-0.01em] tabular-nums">
+        {f.value}
+      </span>
+      {f.unit && (
+        <span className={cx('ml-0.5 text-xs', f.bad ? 'text-fail-ink' : 'text-muted')}>
+          {f.unit}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Meter({ value, label, text }: { value: number; label: string; text: string }) {
+  const v = Math.max(0, Math.min(1, value));
+  const pct = Math.round(v * 100);
+  const st = levelStatus(v);
+  return (
+    <div className="grid grid-cols-[38px_1fr_auto] items-center gap-2 text-xs tabular-nums">
+      <span className="text-muted">{label}</span>
       <div
-        className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-800"
+        className="relative h-1.5 bg-ink/10"
         role="meter"
         aria-label={label}
-        aria-valuenow={Math.round(pct)}
+        aria-valuenow={pct}
         aria-valuemin={0}
         aria-valuemax={100}
       >
-        <div className={cx('h-full rounded-full', tone)} style={{ width: `${pct}%` }} />
+        <div className={cx('absolute inset-y-0 left-0', FILL[st])} style={{ width: `${pct}%` }} />
       </div>
+      <span className={cx('text-right', st === 'fail' && 'font-medium text-fail-ink')}>{text}</span>
     </div>
   );
+}
+
+function health(node: DesignNode, s: NodeStats | null, live: boolean): Status {
+  if (!s || !live) return 'neutral';
+  if (node.type === 'circuitBreaker') return CB_STATUS[CB_STATES[s.extraA] ?? 'closed'] ?? 'ok';
+  const isClient = node.type === 'client';
+  const rps = isClient ? s.rootsRps : s.rps;
+  const fail = isClient ? s.rootsFailRps : s.failRps;
+  const ratio = rps > 0 ? fail / rps : 0;
+  const byFail: Status = ratio > 0.2 ? 'fail' : ratio > 0.01 ? 'warn' : 'ok';
+  const byUtil = isClient ? 'ok' : levelStatus(s.util);
+  const rank = { ok: 0, neutral: 0, warn: 1, fail: 2 };
+  return rank[byFail] >= rank[byUtil] ? byFail : byUtil;
 }
 
 function SimNodeImpl({ data, selected }: NodeProps<SimNodeType>) {
@@ -119,95 +172,129 @@ function SimNodeImpl({ data, selected }: NodeProps<SimNodeType>) {
     ? replicas.map((r) => dotState(r, workers))
     : Array.from({ length: replicaCount(node) }, () => 'idle' as const);
   const live = status === 'playing' || status === 'paused';
+  const hasRun = stats !== null && status !== 'idle';
+  const st = health(node, stats, hasRun);
   const q = stats ? queueOf(node, stats) : null;
-  const b = stats ? badge(node, stats) : null;
+  const hasQueue = queueOf(node, EMPTY) !== null;
+  const second = stats ? secondFigure(node, stats) : null;
+  const cb = node.type === 'circuitBreaker' && stats ? (CB_STATES[stats.extraA] ?? 'closed') : null;
+  const failRps = stats ? (isClient ? stats.rootsFailRps : stats.failRps) : 0;
+  // The type, unless the name already says it; then the replica count.
+  const n = replicaCount(node);
+  const sub =
+    node.type === 'database' && stats && stats.extraA > 0
+      ? `Primary ${stats.extraA}`
+      : node.name.toLowerCase() !== meta.label.toLowerCase()
+        ? meta.label
+        : isClient
+          ? 'Traffic source'
+          : `${n} replica${n === 1 ? '' : 's'}`;
 
   return (
     <div
       className={cx(
-        'w-52 rounded-xl border-2 bg-zinc-900/95 px-3 py-2 shadow-lg shadow-black/30 transition-colors',
-        stats && !isClient ? heat(stats.util) : 'border-zinc-700',
-        selected && 'ring-2 ring-amber-400/70 ring-offset-2 ring-offset-zinc-950',
-        invalid === 'error' && 'outline-2 outline-offset-2 outline-red-500',
+        'w-46 rounded-md bg-raised transition-[border-color,box-shadow] duration-300',
+        BORDER[st],
+        selected && 'ring-2 ring-action ring-offset-3 ring-offset-surface',
+        invalid === 'error' && 'outline-2 outline-offset-3 outline-fail outline-dashed',
       )}
       data-testid={`node-${node.name}`}
+      data-health={st}
     >
       {!isClient && (
         <Handle
           type="target"
           position={Position.Left}
-          className="!size-2.5 !border-zinc-950 !bg-zinc-400"
+          className="!size-2.5 !rounded-none !border-2 !border-raised !bg-ink"
         />
       )}
       <div className="flex items-center gap-2">
-        <Icon className="size-4 shrink-0 text-amber-400" aria-hidden />
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={node.name}>
-          {node.name}
+        <span className="grid size-6 shrink-0 place-items-center rounded-sm border border-line-strong bg-bg">
+          <Icon className="size-3.5" aria-hidden />
         </span>
-        {!isClient && !data.demo && (
-          <button
-            type="button"
-            aria-label={`Chaos actions for ${node.name}`}
-            title={live ? 'Inject a fault' : 'Start the run to inject faults'}
-            className="nodrag rounded p-0.5 text-zinc-500 hover:bg-zinc-800 hover:text-amber-300"
-            onClick={(e) => {
-              e.stopPropagation();
-              const r = e.currentTarget.getBoundingClientRect();
-              openChaosMenu({ kind: 'node', id: node.id }, r.left, r.bottom + 4);
-            }}
-          >
-            <Zap className="size-3.5" aria-hidden />
-          </button>
-        )}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium" title={node.name}>
+            {node.name}
+          </span>
+          <span className="block truncate text-xs text-muted">{sub}</span>
+        </span>
+        <StatusIcon status={st} label={`${node.name} ${STATUS_NAME[st]}`} />
       </div>
       {!isClient && (
-        <div className="mt-1.5 space-y-1">
+        <div className="mt-2 flex h-6 items-center justify-between gap-2">
           <ReplicaDots states={dots} />
-          {stats && (
-            <>
-              <Bar
-                value={stats.util}
-                label="util"
-                tone={
-                  stats.util >= 0.85
-                    ? 'bg-red-500'
-                    : stats.util >= 0.6
-                      ? 'bg-amber-500'
-                      : 'bg-emerald-500'
-                }
-              />
-              {q && <Bar value={q[1] > 0 ? q[0] / q[1] : 0} label="queue" tone="bg-sky-500" />}
-            </>
+          {!isClient && !data.demo && (
+            <button
+              type="button"
+              aria-label={`Chaos actions for ${node.name}`}
+              title={live ? 'Inject a fault' : 'Start the run to inject faults'}
+              className="nodrag grid size-6 place-items-center rounded-sm text-muted transition-colors duration-150 hover:bg-ink/10 hover:text-ink"
+              onClick={(e) => {
+                e.stopPropagation();
+                const r = e.currentTarget.getBoundingClientRect();
+                openChaosMenu({ kind: 'node', id: node.id }, r.left, r.bottom + 4);
+              }}
+            >
+              <Zap className="size-3.5" aria-hidden />
+            </button>
           )}
         </div>
       )}
-      <div className="mt-1.5 flex items-center justify-between gap-2 font-mono text-[11px] text-zinc-400">
-        {stats ? (
-          <>
-            <span>
-              {/* The client has no station counters: it reports root requests. */}
-              {compact(isClient ? stats.rootsRps : stats.rps)} req/s
-              {(isClient ? stats.rootsFailRps : stats.failRps) > 0.5 && (
-                <span className="text-red-400">
-                  {' '}
-                  · {compact(isClient ? stats.rootsFailRps : stats.failRps)} fail
-                </span>
-              )}
-            </span>
-            {b ? (
-              <span className={b.tone}>{b.text}</span>
-            ) : !isClient && Number.isFinite(stats.localP99) ? (
-              <span>p99 {fmtMs(stats.localP99)}</span>
-            ) : null}
-          </>
-        ) : (
-          <span className="font-sans text-zinc-500">{meta.label}</span>
-        )}
+      {cb && (
+        <div
+          className={cx(
+            'mt-2.5 inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-xs font-medium',
+            cb === 'open'
+              ? 'border-fail text-fail-ink'
+              : cb === 'half-open'
+                ? 'border-warn text-warn-ink'
+                : 'border-line-strong',
+          )}
+        >
+          <StatusIcon status={CB_STATUS[cb]!} className="size-3.5" />
+          {CB_TEXT[cb]}
+        </div>
+      )}
+      <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-line pt-2">
+        <Fig
+          f={{
+            label: isClient ? 'sent' : 'calls',
+            value: stats ? compact(isClient ? stats.rootsRps : stats.rps) : '–',
+            unit: 'req/s',
+          }}
+        />
+        {stats
+          ? second && <Fig f={second} />
+          : !isClient && node.type !== 'circuitBreaker' && <Fig f={{ label: 'p99', value: '–' }} />}
       </div>
+      {failRps > 0.5 && (
+        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-fail-ink tabular-nums">
+          <StatusIcon status="fail" className="size-3.5" />
+          {compact(failRps)} failed/s
+        </p>
+      )}
+      {(workers > 0 || hasQueue) && (
+        <div className="mt-2.5 space-y-1.5">
+          {workers > 0 && (
+            <Meter
+              value={stats?.util ?? 0}
+              label="util"
+              text={stats ? `${Math.round(stats.util * 100)}%` : '–'}
+            />
+          )}
+          {hasQueue && (
+            <Meter
+              value={q && q[1] > 0 ? q[0] / q[1] : 0}
+              label="queue"
+              text={q ? `${compact(q[0])}/${compact(q[1])}` : '–'}
+            />
+          )}
+        </div>
+      )}
       <Handle
         type="source"
         position={Position.Right}
-        className="!size-2.5 !border-zinc-950 !bg-amber-500"
+        className="!size-2.5 !rounded-none !border-2 !border-raised !bg-ink"
       />
     </div>
   );

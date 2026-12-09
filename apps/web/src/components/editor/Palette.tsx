@@ -21,8 +21,10 @@ export function Palette({ allowed }: { allowed?: readonly NodeType[] }) {
   };
   return (
     <section aria-label="Components">
-      <SectionTitle>Components</SectionTitle>
-      <ul className="space-y-1">
+      <div className="px-4">
+        <SectionTitle>Components</SectionTitle>
+      </div>
+      <ul>
         {types.map((type) => {
           const meta = NODE_META[type];
           const Icon = meta.icon;
@@ -43,14 +45,14 @@ export function Palette({ allowed }: { allowed?: readonly NodeType[] }) {
                   e.dataTransfer.effectAllowed = 'copy';
                 }}
                 onClick={() => addAtCentre(type)}
-                className="flex w-full cursor-grab items-start gap-2.5 rounded-lg border border-transparent px-2 py-1.5 text-left hover:border-zinc-800 hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex w-full cursor-grab items-start gap-3 px-4 py-2 text-left transition-colors duration-150 hover:bg-ink/5 focus-visible:-outline-offset-2 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Icon className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden />
+                <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-sm border border-line-strong bg-raised">
+                  <Icon className="size-4" aria-hidden />
+                </span>
                 <span>
-                  <span className="block text-sm text-zinc-200">{meta.label}</span>
-                  <span className="block text-[11px] leading-snug text-zinc-500">
-                    {meta.description}
-                  </span>
+                  <span className="block text-sm font-medium">{meta.label}</span>
+                  <span className="block text-xs text-muted">{meta.description}</span>
                 </span>
               </button>
             </li>

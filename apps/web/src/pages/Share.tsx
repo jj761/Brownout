@@ -86,7 +86,7 @@ function Share({ slug }: { slug: string }) {
     <EditorShell
       actions={
         <>
-          <span className="text-xs text-zinc-500" data-testid="shared-by">
+          <span className="text-xs text-muted" data-testid="shared-by">
             Shared by {load.snap.username} · read-only · seed {load.snap.seed}
           </span>
           <Button variant="primary" onClick={() => void fork()} disabled={forking}>

@@ -31,7 +31,7 @@ export function Inspector() {
   return (
     <aside
       aria-label="Inspector"
-      className="flex w-80 shrink-0 flex-col overflow-y-auto border-l border-zinc-800 bg-zinc-950 p-4"
+      className="flex w-72 shrink-0 flex-col overflow-y-auto border-l border-line bg-bg p-4"
     >
       {selection?.kind === 'node' && node ? (
         <NodeInspector key={node.id} node={node} />
@@ -75,8 +75,10 @@ function NodeInspector({ node }: { node: DesignNode }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <Icon className="size-4 text-amber-400" aria-hidden />
-        <h2 className="text-sm font-semibold">{meta.label}</h2>
+        <span className="grid size-7 place-items-center rounded-sm border border-line-strong bg-raised">
+          <Icon className="size-4" aria-hidden />
+        </span>
+        <h2 className="text-base font-medium">{meta.label}</h2>
         {deletable && (
           <Button
             variant="ghost"
@@ -89,11 +91,11 @@ function NodeInspector({ node }: { node: DesignNode }) {
           </Button>
         )}
       </div>
-      <p className="text-xs text-zinc-500">{meta.description}</p>
+      <p className="text-xs text-muted">{meta.description}</p>
       <FieldShell id={nameId} label="Name" error={nameError}>
         <input
           id={nameId}
-          className="h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2 text-sm outline-none focus:border-amber-500"
+          className="field"
           value={draftName ?? node.name}
           disabled={readOnly}
           onChange={(e) => rename(e.target.value)}
@@ -116,8 +118,9 @@ function NodeInspector({ node }: { node: DesignNode }) {
           />
         </section>
       )}
-      <p className="font-mono text-[11px] text-zinc-500">
-        id {node.id} · {replicaCount(node)} replica{replicaCount(node) === 1 ? '' : 's'}
+      <p className="border-t border-line pt-3 text-xs text-muted">
+        <span className="font-mono">{node.id}</span> · {replicaCount(node)} replica
+        {replicaCount(node) === 1 ? '' : 's'}
       </p>
     </div>
   );
@@ -131,9 +134,9 @@ function ServiceCapacity({ node }: { node: Extract<DesignNode, { type: 'service'
   if (!(mean > 0)) return null;
   const rps = (c.replicas * c.workers * 1000) / mean;
   return (
-    <p className="rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs text-zinc-400">
-      Local capacity ≈{' '}
-      <span className="font-mono text-zinc-200">{Math.round(rps).toLocaleString()}</span> req/s (
+    <p className="border-l-2 border-line-strong py-0.5 pl-3 text-xs text-muted">
+      Local capacity about{' '}
+      <span className="font-medium text-ink">{Math.round(rps).toLocaleString()}</span> req/s (
       {c.replicas} × {c.workers} workers / {mean} ms). Blocking calls downstream lower it.
     </p>
   );
@@ -160,8 +163,8 @@ function EdgeInspector({ edge }: { edge: Edge }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <h2 className="text-sm font-semibold">
-          {source?.name ?? '?'} <span className="text-zinc-500">→</span> {target?.name ?? '?'}
+        <h2 className="text-base font-medium">
+          {source?.name ?? '?'} <span className="text-muted">→</span> {target?.name ?? '?'}
         </h2>
         {!readOnly && (
           <Button
@@ -175,7 +178,7 @@ function EdgeInspector({ edge }: { edge: Edge }) {
           </Button>
         )}
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-muted">
         Calls from {source?.name} to {target?.name}: network latency, the caller’s timeout and its
         retry policy.
       </p>

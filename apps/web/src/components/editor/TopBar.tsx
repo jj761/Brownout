@@ -38,10 +38,10 @@ export function TopBar({ actions }: { actions?: ReactNode }) {
   const title = useEditorStore((s) => s.design.meta.title);
   const readOnly = useEditorStore((s) => s.readOnly);
   return (
-    <div className="flex h-12 shrink-0 items-center gap-3 border-b border-zinc-800 bg-zinc-950 px-3">
+    <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-bg pr-3 pl-2">
       <input
         aria-label="Design title"
-        className="h-8 w-56 min-w-0 rounded-md border border-transparent bg-transparent px-2 text-sm font-semibold outline-none hover:border-zinc-800 focus:border-amber-500"
+        className="h-8 w-56 min-w-0 rounded-sm border border-transparent bg-transparent px-2 text-sm font-medium transition-colors duration-150 outline-none hover:border-line-strong focus-visible:border-action focus-visible:bg-raised"
         value={title}
         readOnly={readOnly}
         maxLength={80}
@@ -73,14 +73,15 @@ function RunControls() {
   const playing = status === 'playing';
   return (
     <div className="flex items-center gap-2">
-      <div className="flex flex-col items-end leading-tight" aria-live="off">
-        <span className="font-mono text-sm tabular-nums" data-testid="sim-clock">
-          {fmtClock(simTime)} <span className="text-zinc-500">/ {fmtClock(duration)}</span>
+      <div className="flex min-w-40 items-baseline justify-end gap-2 px-1" aria-live="off">
+        <span className="text-base font-medium tabular-nums" data-testid="sim-clock">
+          {fmtClock(simTime)}{' '}
+          <span className="text-xs font-normal text-muted">/ {fmtClock(duration)}</span>
         </span>
         <span
           className={cx(
-            'font-mono text-[10px] tabular-nums',
-            lagging ? 'text-amber-400' : 'text-zinc-500',
+            'text-xs whitespace-nowrap tabular-nums',
+            lagging ? 'font-medium text-warn-ink' : 'text-muted',
           )}
           data-testid="sim-status"
           data-status={status}
@@ -95,7 +96,7 @@ function RunControls() {
         aria-label={playing ? 'Pause' : 'Play'}
         title={errors > 0 ? 'The design has errors' : playing ? 'Pause (Space)' : 'Play (Space)'}
         onClick={() => (playing ? ctrl.pause() : playOrExplain(ctrl))}
-        className="w-9 px-0"
+        className="tool-btn--icon"
       >
         {playing ? (
           <Pause className="size-4" aria-hidden />
@@ -108,13 +109,13 @@ function RunControls() {
         title="Step +1 s"
         disabled={errors > 0}
         onClick={() => ctrl.step(runDoc, 1000)}
-        className="w-9 px-0"
+        className="tool-btn--icon"
       >
         <StepForward className="size-4" aria-hidden />
       </Button>
       <select
         aria-label="Speed"
-        className="h-8 rounded-lg border border-zinc-700 bg-zinc-900 px-2 text-sm"
+        className="field w-20 text-sm font-medium"
         value={String(speed)}
         onChange={(e) => ctrl.setSpeed(e.target.value === 'max' ? 'max' : Number(e.target.value))}
       >
@@ -129,15 +130,15 @@ function RunControls() {
         title="Reset the run"
         disabled={status === 'idle'}
         onClick={() => ctrl.reset()}
-        className="w-9 px-0"
+        className="tool-btn--icon"
       >
         <RotateCcw className="size-4" aria-hidden />
       </Button>
-      <div className="flex items-center rounded-lg border border-zinc-700 bg-zinc-900">
+      <div className="flex h-8 items-center rounded-sm border border-line-strong bg-raised focus-within:border-action">
         <input
           aria-label="Seed"
           title="Seed: the same design, scenario and seed always give the same run"
-          className="h-8 w-24 bg-transparent px-2 font-mono text-xs outline-none"
+          className="h-full w-24 bg-transparent px-2 font-mono text-xs outline-none"
           value={seed}
           maxLength={40}
           onChange={(e) => editor().setSeed(e.target.value)}
@@ -146,7 +147,7 @@ function RunControls() {
           type="button"
           aria-label="Random seed"
           title="Random seed"
-          className="h-8 px-2 text-zinc-400 hover:text-zinc-100"
+          className="grid h-full w-8 place-items-center border-l border-line text-muted transition-colors duration-150 hover:text-ink"
           onClick={() => editor().setSeed(Math.random().toString(36).slice(2, 8))}
         >
           <Dices className="size-4" aria-hidden />
@@ -161,23 +162,18 @@ function ZoneMenu() {
   const status = useRunStore((s) => s.status);
   const injected = useRunStore((s) => s.injected);
   const live = status === 'playing' || status === 'paused';
-  const item =
-    'flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-zinc-200 outline-none select-none data-[disabled]:text-zinc-600 data-[highlighted]:bg-zinc-800';
+  const item = 'menu-item';
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
-        <Button variant="ghost" title="Zone outage">
+        <Button title="Take a whole zone down">
           <CloudOff className="size-4" aria-hidden /> Zones
         </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          align="end"
-          sideOffset={4}
-          className="z-50 min-w-44 rounded-lg border border-zinc-700 bg-zinc-900 p-1 shadow-xl shadow-black/40"
-        >
+        <DropdownMenu.Content align="end" sideOffset={4} className="float z-50 min-w-44 p-1">
           {!live && (
-            <DropdownMenu.Label className="px-2 py-1 text-xs text-zinc-500">
+            <DropdownMenu.Label className="px-2 py-1.5 text-xs text-muted">
               Start the run first
             </DropdownMenu.Label>
           )}

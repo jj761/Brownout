@@ -213,13 +213,13 @@ export function ScenarioInspector() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-sm font-semibold">Scenario</h2>
-        <p className="mt-1 text-xs text-zinc-500">
+        <h2 className="text-base font-medium">Scenario</h2>
+        <p className="mt-1 text-xs text-muted">
           What the system faces: traffic, faults and the objectives it must meet. Select a node or
           connection to edit it instead.
         </p>
         {inChallenge && (
-          <p className="mt-2 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs text-zinc-400">
+          <p className="mt-3 border-l-2 border-action py-0.5 pl-3 text-xs">
             Fixed by the challenge: every submission is judged on this scenario.
           </p>
         )}
@@ -354,7 +354,7 @@ function StepsEditor({
         <Plus className="size-3.5" aria-hidden /> Add step
       </Button>
       {error && (
-        <p role="alert" className="text-xs text-red-400">
+        <p role="alert" className="text-xs font-medium text-fail-ink">
           {error}
         </p>
       )}
@@ -375,7 +375,7 @@ export function Sparkline({ shape, durationMs }: { shape: TrafficShape; duration
     pts.push(`${((i / N) * W).toFixed(1)},${y.toFixed(1)}`);
   }
   return (
-    <figure className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-2">
+    <figure className="rounded-md border border-line bg-raised p-2">
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="h-12 w-full"
@@ -384,12 +384,12 @@ export function Sparkline({ shape, durationMs }: { shape: TrafficShape; duration
       >
         <polyline
           points={`0,${H} ${pts.join(' ')} ${W},${H}`}
-          fill="rgb(245 158 11 / 0.12)"
+          fill="color-mix(in oklab, var(--action) 12%, transparent)"
           stroke="none"
         />
-        <polyline points={pts.join(' ')} fill="none" stroke="#f59e0b" strokeWidth="1.5" />
+        <polyline points={pts.join(' ')} fill="none" stroke="var(--action)" strokeWidth="1.5" />
       </svg>
-      <figcaption className="mt-1 flex justify-between font-mono text-[10px] text-zinc-500">
+      <figcaption className="mt-1 flex justify-between text-xs text-muted tabular-nums">
         <span>0 s</span>
         <span>peak {Math.round(peak).toLocaleString()} req/s</span>
         <span>{durationMs / 1000} s</span>
@@ -416,25 +416,22 @@ function FaultsEditor({ scenario, disabled }: { scenario: Scenario; disabled: bo
     <section className="space-y-2">
       <SectionTitle>Scheduled faults</SectionTitle>
       {scenario.faults.length === 0 && !adding && (
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-muted">
           None. Add one here, or inject faults live while the run plays.
         </p>
       )}
       <ul className="space-y-1">
         {scenario.faults.map((f, i) => (
-          <li
-            key={i}
-            className="flex items-center gap-2 rounded-md border border-zinc-800 px-2 py-1.5 text-xs"
-          >
+          <li key={i} className="flex min-h-8 items-center gap-2 border-b border-line text-xs">
             <span className="min-w-0 flex-1 truncate">{describeFault(f.fault, design)}</span>
-            <span className="shrink-0 font-mono text-zinc-500">
+            <span className="shrink-0 text-muted tabular-nums">
               {f.atMs / 1000}s{f.durationMs !== undefined ? ` +${f.durationMs / 1000}s` : ' →'}
             </span>
             {!disabled && (
               <button
                 type="button"
                 aria-label="Remove fault"
-                className="text-zinc-500 hover:text-zinc-200"
+                className="grid size-7 place-items-center rounded-sm text-muted transition-colors duration-150 hover:bg-ink/5 hover:text-ink"
                 onClick={() => remove(i)}
               >
                 <Trash2 className="size-3.5" aria-hidden />
@@ -503,9 +500,9 @@ function AddFault({ scenario, onDone }: { scenario: Scenario; onDone: () => void
     const name = (nid: string) => design.nodes.find((n) => n.id === nid)?.name ?? nid;
     return `${name(e.source)} → ${name(e.target)}`;
   };
-  const row = 'grid grid-cols-[5rem_1fr] items-center gap-2 text-xs text-zinc-400';
+  const row = 'grid grid-cols-[5rem_1fr] items-center gap-2 text-xs text-muted';
   return (
-    <div className="space-y-2 rounded-lg border border-zinc-800 p-3">
+    <div className="space-y-2 rounded-md border border-line-strong bg-raised p-3">
       <div className={row}>
         Kind
         <SelectInput
@@ -607,7 +604,7 @@ function AddFault({ scenario, onDone }: { scenario: Scenario; onDone: () => void
         />
       </div>
       {error && (
-        <p role="alert" className="text-xs text-red-400">
+        <p role="alert" className="text-xs font-medium text-fail-ink">
           {error}
         </p>
       )}

@@ -28,9 +28,9 @@ const edgeTypes = { sim: SimEdge };
 
 // React Flow 13 reads a numeric padding as pixels; a percentage scales with the pane.
 
-/** Grid dots and arrowheads: mid-grey, readable on both themes. */
-const GRID = 'rgb(127 127 127 / 0.3)';
-const ARROW = '#a1a1aa';
+/** Grid dots and arrowheads, from the theme's ink so both themes stay in step. */
+const GRID = 'color-mix(in oklab, var(--ink) 16%, transparent)';
+const ARROW = 'color-mix(in oklab, var(--ink) 55%, transparent)';
 
 /**
  * `demo`: a non-interactive showcase (landing page). Nothing is selectable or editable,
@@ -223,7 +223,7 @@ export function Canvas({ demo = false }: { demo?: boolean } = {}) {
         fitView
         fitViewOptions={{ padding: '10%' }}
       >
-        <Background gap={24} size={1} color={GRID} />
+        <Background gap={24} size={1.2} color={GRID} />
         <Controls showInteractive={false} position="bottom-left" />
       </ReactFlow>
       <Overlay />

@@ -1,5 +1,6 @@
-// Replica state dots. Each state has a distinct colour AND shape, so the
-// state is readable without colour.
+// Replica state glyphs. Each state has its own colour AND its own shape, so the state
+// reads without colour: a filled square is up, a hollow centre busy, a half-filled square
+// slow, pause bars hung, a cross down, a dashed outline provisioning, an arrow draining.
 import type { ReplicaStateSnapshot } from '@brownout/shared';
 
 export type DotState =
@@ -28,71 +29,93 @@ export function dotState(r: Replica, workers: number): DotState {
   return 'up';
 }
 
+const KNOCK = 'var(--raised)';
+
 export function Dot({ state }: { state: DotState }) {
-  const common = { width: 12, height: 12, viewBox: '0 0 12 12' } as const;
   let shape;
   switch (state) {
     case 'idle':
-      shape = <circle cx="6" cy="6" r="4.5" fill="none" stroke="#52525b" strokeWidth="1.5" />;
+      shape = (
+        <rect
+          x="1.75"
+          y="1.75"
+          width="8.5"
+          height="8.5"
+          fill="none"
+          stroke="var(--neutral)"
+          strokeOpacity="0.6"
+          strokeWidth="1.5"
+        />
+      );
       break;
     case 'up':
-      shape = <circle cx="6" cy="6" r="5" fill="#22c55e" />;
+      shape = <rect x="1" y="1" width="10" height="10" fill="var(--ok)" />;
       break;
     case 'busy':
       shape = (
         <>
-          <circle cx="6" cy="6" r="5" fill="#f59e0b" />
-          <circle cx="6" cy="6" r="2" fill="#18181b" />
+          <rect x="1" y="1" width="10" height="10" fill="var(--warn)" />
+          <rect x="4" y="4" width="4" height="4" fill={KNOCK} />
         </>
       );
       break;
     case 'slow':
       shape = (
         <>
-          <circle cx="6" cy="6" r="4.5" fill="none" stroke="#f59e0b" strokeWidth="1.5" />
-          <path d="M6 1.5 A4.5 4.5 0 0 1 6 10.5 Z" fill="#f59e0b" />
+          <rect
+            x="1.75"
+            y="1.75"
+            width="8.5"
+            height="8.5"
+            fill="none"
+            stroke="var(--warn)"
+            strokeWidth="1.5"
+          />
+          <rect x="1" y="1" width="5" height="10" fill="var(--warn)" />
         </>
       );
       break;
     case 'hung':
       shape = (
         <>
-          <rect x="1" y="1" width="10" height="10" rx="2" fill="#f97316" />
-          <rect x="3.5" y="3.5" width="1.6" height="5" fill="#18181b" />
-          <rect x="6.9" y="3.5" width="1.6" height="5" fill="#18181b" />
+          <rect x="1" y="1" width="10" height="10" fill="var(--fail)" />
+          <rect x="3.6" y="3.3" width="1.6" height="5.4" fill={KNOCK} />
+          <rect x="6.8" y="3.3" width="1.6" height="5.4" fill={KNOCK} />
         </>
       );
       break;
     case 'down':
-      shape = (
-        <path
-          d="M2 2 L10 10 M10 2 L2 10"
-          stroke="#ef4444"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-      );
+      shape = <path d="M2 2 L10 10 M10 2 L2 10" stroke="var(--fail)" strokeWidth="2.2" />;
       break;
     case 'provisioning':
       shape = (
-        <circle
-          cx="6"
-          cy="6"
-          r="4.5"
+        <rect
+          x="1.75"
+          y="1.75"
+          width="8.5"
+          height="8.5"
           fill="none"
-          stroke="#60a5fa"
+          stroke="var(--neutral)"
           strokeWidth="1.5"
-          strokeDasharray="2 1.6"
+          strokeDasharray="2.2 1.6"
         />
       );
       break;
     case 'draining':
       shape = (
         <>
-          <circle cx="6" cy="6" r="4.5" fill="none" stroke="#94a3b8" strokeWidth="1.5" />
+          <rect
+            x="1.75"
+            y="1.75"
+            width="8.5"
+            height="8.5"
+            fill="none"
+            stroke="var(--neutral)"
+            strokeWidth="1.5"
+          />
           <path
-            d="M6 3 V8.5 M3.8 6.5 L6 8.7 L8.2 6.5"
-            stroke="#94a3b8"
+            d="M6 3.4 V8 M4.2 6.3 L6 8.1 L7.8 6.3"
+            stroke="var(--neutral)"
             strokeWidth="1.3"
             fill="none"
           />
@@ -101,14 +124,14 @@ export function Dot({ state }: { state: DotState }) {
       break;
   }
   return (
-    <svg {...common} role="img" aria-label={DOT_LABELS[state]}>
+    <svg width="12" height="12" viewBox="0 0 12 12" role="img" aria-label={DOT_LABELS[state]}>
       <title>{DOT_LABELS[state]}</title>
       {shape}
     </svg>
   );
 }
 
-/** At most this many dots; more replicas collapse into a "+n". */
+/** At most this many glyphs; more replicas collapse into a "+n". */
 const MAX_DOTS = 12;
 
 export function ReplicaDots({ states }: { states: DotState[] }) {
@@ -119,7 +142,7 @@ export function ReplicaDots({ states }: { states: DotState[] }) {
         <Dot key={i} state={s} />
       ))}
       {states.length > MAX_DOTS && (
-        <span className="font-mono text-[10px] text-zinc-500">+{states.length - MAX_DOTS}</span>
+        <span className="text-xs text-muted tabular-nums">+{states.length - MAX_DOTS}</span>
       )}
     </div>
   );

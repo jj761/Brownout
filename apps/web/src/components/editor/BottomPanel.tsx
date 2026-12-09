@@ -3,6 +3,7 @@
 import { Tabs } from 'radix-ui';
 import { useState, type PointerEvent } from 'react';
 import { useRunStore } from '../../stores/runStore';
+import { StatusIcon } from '../ui/status';
 import { fmtClock } from '../ui/ui';
 import { Charts } from './Charts';
 import { EventLog } from './EventLog';
@@ -16,8 +17,8 @@ function ScrubBar() {
   const viewTime = useRunStore((s) => s.viewTime);
   const value = viewTime ?? duration;
   return (
-    <div className="flex items-center gap-3 border-b border-zinc-800 px-3 py-1.5">
-      <span className="text-xs text-zinc-400">Timeline</span>
+    <div className="flex h-10 shrink-0 items-center gap-3 border-b border-line px-4">
+      <span className="text-xs font-medium text-muted">Timeline</span>
       <input
         type="range"
         aria-label="Scrub the timeline"
@@ -25,13 +26,13 @@ function ScrubBar() {
         max={duration}
         step={100}
         value={value}
-        className="flex-1 accent-amber-500"
+        className="flex-1 accent-(--action)"
         onChange={(e) => useRunStore.setState({ viewTime: Number(e.target.value) })}
       />
-      <span className="w-24 text-right font-mono text-xs tabular-nums">{fmtClock(value)}</span>
+      <span className="w-16 text-right text-sm font-medium tabular-nums">{fmtClock(value)}</span>
       <button
         type="button"
-        className="text-xs text-zinc-400 underline-offset-2 hover:text-zinc-100 hover:underline disabled:opacity-40"
+        className="tool-btn h-7 px-2"
         disabled={viewTime === null}
         onClick={() => useRunStore.setState({ viewTime: null })}
       >
@@ -42,7 +43,7 @@ function ScrubBar() {
 }
 
 export function BottomPanel() {
-  const [height, setHeight] = useState(260);
+  const [height, setHeight] = useState(232);
   const [tab, setTab] = useState('charts');
   const status = useRunStore((s) => s.status);
   const logCount = useRunStore((s) => s.log.length);
@@ -60,37 +61,46 @@ export function BottomPanel() {
     window.addEventListener('pointerup', up);
   };
   const trigger =
-    'rounded-md px-2.5 py-1 text-xs font-medium text-zinc-400 hover:text-zinc-100 data-[state=active]:bg-zinc-800 data-[state=active]:text-zinc-50';
+    'relative flex h-10 items-center gap-1.5 text-sm font-medium text-muted transition-colors duration-150 hover:text-ink data-[state=active]:text-ink data-[state=active]:after:absolute data-[state=active]:after:inset-x-0 data-[state=active]:after:-bottom-px data-[state=active]:after:h-0.5 data-[state=active]:after:bg-ink';
   return (
     <section
       aria-label="Run output"
-      className="flex shrink-0 flex-col border-t border-zinc-800 bg-zinc-950"
+      className="relative flex shrink-0 flex-col border-t border-line bg-bg"
       style={{ height }}
     >
       <div
         role="separator"
         aria-orientation="horizontal"
         aria-label="Resize panel"
-        className="h-1.5 shrink-0 cursor-row-resize hover:bg-amber-500/30"
+        className="absolute inset-x-0 -top-1 z-10 h-2 cursor-row-resize transition-colors duration-150 hover:bg-action/30"
         onPointerDown={startDrag}
       />
       {status === 'done' && <ScrubBar />}
       <Tabs.Root value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
-        <Tabs.List className="flex shrink-0 gap-1 px-2 pb-1" aria-label="Run output">
+        <Tabs.List
+          className="flex shrink-0 gap-5 border-b border-line px-4"
+          aria-label="Run output"
+        >
           <Tabs.Trigger value="charts" className={trigger}>
             Charts
           </Tabs.Trigger>
           <Tabs.Trigger value="log" className={trigger}>
-            Event log{logCount > 0 && <span className="ml-1 text-zinc-500">{logCount}</span>}
+            Event log
+            {logCount > 0 && (
+              <span className="rounded-sm bg-ink/10 px-1.5 text-xs text-ink tabular-nums">
+                {logCount}
+              </span>
+            )}
           </Tabs.Trigger>
           <Tabs.Trigger value="results" className={trigger}>
-            Results{done && <span className="ml-1 text-emerald-400">●</span>}
+            Results
+            {done && <StatusIcon status="ok" label="Run finished" className="size-3.5" />}
           </Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content
           value="charts"
           forceMount
-          className="min-h-0 flex-1 px-2 pb-2 data-[state=inactive]:hidden"
+          className="min-h-0 flex-1 data-[state=inactive]:hidden"
         >
           <Charts />
         </Tabs.Content>

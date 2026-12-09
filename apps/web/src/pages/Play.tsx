@@ -63,19 +63,22 @@ export default function Play() {
       }
       left={
         <>
-          <PresetSidebar active={presetId} onLoad={(p) => load(p, 'broken')} />
+          <PresetSidebar
+            active={presetId}
+            onLoad={(p) => load(p, 'broken')}
+            explanation={
+              preset && showCard ? (
+                <ExplanationCard
+                  preset={preset}
+                  variant={variant}
+                  onSwitch={() => load(preset, variant === 'broken' ? 'fixed' : 'broken')}
+                  onClose={() => setShowCard(false)}
+                />
+              ) : null
+            }
+          />
           <Palette />
         </>
-      }
-      canvasExtras={
-        preset && showCard ? (
-          <ExplanationCard
-            preset={preset}
-            variant={variant}
-            onSwitch={() => load(preset, variant === 'broken' ? 'fixed' : 'broken')}
-            onClose={() => setShowCard(false)}
-          />
-        ) : null
       }
     />
   );

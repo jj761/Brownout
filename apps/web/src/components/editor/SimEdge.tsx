@@ -1,5 +1,6 @@
-// Straight edge so the overlay can interpolate dots linearly. Width grows
-// with calls/s, colour tints red with the failure ratio; hover shows the numbers.
+// Straight edge so the overlay can interpolate dots linearly. Width grows with calls/s,
+// the colour moves toward the fail colour with the failure ratio, and past 20% failures
+// the line turns dashed, so the state reads without colour. Hover shows the numbers.
 import {
   BaseEdge,
   EdgeLabelRenderer,
@@ -25,12 +26,14 @@ export function anchor(n: InternalNode, side: 'out' | 'in'): { x: number; y: num
   return { x: side === 'out' ? p.x + w : p.x, y: p.y + h / 2 };
 }
 
-function mix(t: number): string {
-  // zinc-500 → red-500
-  const a = [113, 113, 122];
-  const b = [239, 68, 68];
-  const c = a.map((v, i) => Math.round(v + (b[i]! - v) * t));
-  return `rgb(${c[0]} ${c[1]} ${c[2]})`;
+const IDLE = 'color-mix(in oklab, var(--ink) 35%, transparent)';
+/** Failures at which an edge is fully the fail colour and turns dashed. */
+const FAIL_AT = 0.2;
+
+function tint(failureRatio: number): string {
+  const t = Math.min(1, failureRatio / FAIL_AT);
+  if (t <= 0) return IDLE;
+  return `color-mix(in oklab, var(--fail) ${Math.round(35 + t * 65)}%, ${IDLE})`;
 }
 
 function SimEdgeImpl({ id, source, target, selected, data, markerEnd }: EdgeProps<SimEdgeType>) {
@@ -44,7 +47,13 @@ function SimEdgeImpl({ id, source, target, selected, data, markerEnd }: EdgeProp
   const b = anchor(t, 'in');
   const path = `M ${a.x},${a.y} L ${b.x},${b.y}`;
   const width = stats ? Math.min(8, 1 + Math.log10(1 + stats.callsPerSec)) : 1.5;
-  const color = invalid === 'error' ? '#ef4444' : stats ? mix(stats.failureRatio) : '#71717a';
+  const failing = invalid === 'error' || (stats !== null && stats.failureRatio >= FAIL_AT);
+  const color =
+    invalid === 'error'
+      ? 'var(--fail)'
+      : stats && stats.failureRatio > 0.001
+        ? tint(stats.failureRatio)
+        : IDLE;
   const mx = (a.x + b.x) / 2;
   const my = (a.y + b.y) / 2;
   return (
@@ -54,7 +63,12 @@ function SimEdgeImpl({ id, source, target, selected, data, markerEnd }: EdgeProp
         path={path}
         markerEnd={markerEnd}
         interactionWidth={16}
-        style={{ stroke: selected ? '#f59e0b' : color, strokeWidth: width }}
+        style={{
+          stroke: selected ? 'var(--action)' : color,
+          strokeWidth: width,
+          strokeDasharray: failing ? '10 6' : undefined,
+          transition: 'stroke 300ms var(--ease), stroke-width 300ms var(--ease)',
+        }}
       />
       <EdgeLabelRenderer>
         <div
@@ -69,7 +83,7 @@ function SimEdgeImpl({ id, source, target, selected, data, markerEnd }: EdgeProp
         >
           <div className="size-4 rounded-full" />
           {(hover || selected) && stats && (
-            <div className="absolute top-4 left-1/2 -translate-x-1/2 rounded-md border border-zinc-700 bg-zinc-900/95 px-2 py-1 font-mono text-[10px] whitespace-nowrap text-zinc-300 shadow">
+            <div className="float absolute top-4 left-1/2 -translate-x-1/2 px-2 py-1 text-xs whitespace-nowrap tabular-nums">
               {compact(stats.callsPerSec)} calls/s · {(stats.failureRatio * 100).toFixed(1)}% fail ·{' '}
               {compact(stats.retriesPerSec)} retries/s
             </div>

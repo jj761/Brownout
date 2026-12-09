@@ -7,14 +7,22 @@ import { useController } from '../../sim/context';
 import { useRunStore } from '../../stores/runStore';
 import { anchor } from './SimEdge';
 
-const REQUEST = '#94a3b8';
-const OK = '#22c55e';
-const SLOW = '#f59e0b';
-const FAIL = '#ef4444';
-/** Colours in bucket order: dots of one colour are drawn as one path. */
-const COLORS = [REQUEST, OK, SLOW, FAIL] as const;
+/**
+ * Theme variables for the dot colours in bucket order (request, response, response slower
+ * than the latency objective, failure): dots of one colour are drawn as one path.
+ */
+const COLOR_VARS = ['--neutral', '--ok', '--warn', '--fail'] as const;
+const FAIL_BUCKET = 3;
+
+/** Reads the dot colours from the current theme into `out`. */
+function readColors(out: string[]): void {
+  const css = getComputedStyle(document.documentElement);
+  COLOR_VARS.forEach((v, i) => {
+    out[i] = css.getPropertyValue(v).trim() || '#808080';
+  });
+}
 /** Dot radius in CSS px. */
-const R = 2;
+const R = 2.5;
 /**
  * Minimum on-screen travel time of a dot, in wall ms. Network hops last ~1 ms of sim
  * time, far less than one animation frame, so each dot travels over at least this long
@@ -66,7 +74,12 @@ export function Overlay() {
     // Root start times, for colouring responses slower than the latency threshold.
     const rootStart = new Map<number, number>();
     // Dot positions per colour bucket (x, y pairs), reused across frames.
-    const buckets = COLORS.map(() => ({ xy: new Float32Array(2 * 4096), n: 0 }));
+    const buckets = COLOR_VARS.map(() => ({ xy: new Float32Array(2 * 4096), n: 0 }));
+    // Colours follow the theme: re-read when the root element's class changes.
+    const colors: string[] = [];
+    readColors(colors);
+    const themeWatch = new MutationObserver(() => readColors(colors));
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     let frames = 0;
     let drawTotal = 0;
     let fpsT = performance.now();
@@ -157,7 +170,7 @@ export function Overlay() {
         if (hop.status === 'TIMEOUT' && f > 0.8) {
           // Fading timeouts are few: drawn one by one with their own alpha.
           ctx.globalAlpha = Math.max(0, (1 - f) / 0.2);
-          ctx.fillStyle = FAIL;
+          ctx.fillStyle = colors[FAIL_BUCKET]!;
           ctx.beginPath();
           ctx.arc(px, py, R, 0, Math.PI * 2);
           ctx.fill();
@@ -178,7 +191,7 @@ export function Overlay() {
       for (let k = 0; k < buckets.length; k++) {
         const b = buckets[k]!;
         if (b.n === 0) continue;
-        ctx.fillStyle = COLORS[k]!;
+        ctx.fillStyle = colors[k]!;
         ctx.beginPath();
         for (let j = 0; j < b.n; j++) {
           const x = b.xy[j * 2]!;
@@ -200,6 +213,7 @@ export function Overlay() {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      themeWatch.disconnect();
     };
   }, [ctrl, rf]);
 
@@ -209,7 +223,7 @@ export function Overlay() {
       {import.meta.env.DEV && (
         <div
           ref={fpsRef}
-          className="pointer-events-none absolute right-2 bottom-2 z-10 rounded bg-zinc-900/80 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500"
+          className="pointer-events-none absolute top-2 right-2 z-10 rounded-sm bg-raised/90 px-1.5 py-0.5 text-xs text-muted tabular-nums"
         />
       )}
     </>

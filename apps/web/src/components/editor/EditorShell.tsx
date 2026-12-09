@@ -100,12 +100,12 @@ function EditorInner({ left, canvasExtras, actions, onSave }: EditorShellProps) 
         <TopBar actions={actions} />
         <div className="flex min-h-0 flex-1">
           {left && (
-            <aside className="w-64 shrink-0 space-y-6 overflow-y-auto border-r border-zinc-800 bg-zinc-950 p-3">
+            <aside className="w-58 shrink-0 space-y-6 overflow-y-auto border-r border-line bg-bg py-4">
               {left}
             </aside>
           )}
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="relative min-h-0 flex-1">
+            <div className="relative min-h-0 flex-1 bg-surface">
               <Canvas />
               {canvasExtras}
             </div>
@@ -116,8 +116,8 @@ function EditorInner({ left, canvasExtras, actions, onSave }: EditorShellProps) 
         <ChaosMenu />
       </div>
       <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center lg:hidden">
-        <Monitor className="size-8 text-zinc-500" aria-hidden />
-        <p className="max-w-sm text-sm text-zinc-400">
+        <Monitor className="size-8 text-muted" aria-hidden />
+        <p className="max-w-sm text-sm text-muted">
           The editor needs a larger screen (at least 1024 px wide). Open Brownout on a laptop or
           desktop to build and run designs.
         </p>
