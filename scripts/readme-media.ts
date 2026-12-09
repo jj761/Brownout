@@ -1,7 +1,8 @@
 // Records the README's walkthrough video and takes its screenshots in one pass through the
 // app: the landing page, a Retry Storm run with live chaos and the fix, editing, saving and
-// sharing, a challenge solved and verified, the leaderboard, saved designs, the shortcuts and
-// the dark theme. Writes docs/media/walkthrough.mp4, short GIFs cut from it, and PNGs.
+// sharing, a challenge practised and verified, the leaderboard, saved designs, the shortcuts and
+// the dark theme. Writes docs/media/walkthrough.gif (a short highlight reel of the recording),
+// two GIFs of single features, and PNGs.
 //
 // Needs `pnpm dev` (web and API, with DEV_LOGIN=true and the challenges seeded) and ffmpeg on
 // the PATH. It logs in as a development user and submits a design, so run it against a local
@@ -111,9 +112,12 @@ async function tour(page: Page, t0: number): Promise<void> {
   await page.goto(`${BASE_URL}/`);
   await page.getByTestId('demo-clock').waitFor();
   await sleep(1500);
+  mark('landing:in');
   await say(page, 'Brownout: a backend system design simulator that runs in your browser', 3500);
   await say(page, 'The hero runs the real editor: Retry Storm, live at 2× speed', 6000);
+  mark('landing:out');
   await shot(page, 'landing');
+  mark('sections:in');
   await page.getByRole('button', { name: 'After the fix' }).click();
   await say(page, '“After the fix” loads the same traffic on the repaired design', 4500);
   for (const id of ['engine', 'chaos', 'challenges']) {
@@ -123,6 +127,7 @@ async function tour(page: Page, t0: number): Promise<void> {
     );
     await sleep(2600);
   }
+  mark('sections:out');
   await shot(page, 'landing-challenges');
 
   // 2. The sandbox: a demo with its explanation, run until the cascade.
@@ -132,14 +137,14 @@ async function tour(page: Page, t0: number): Promise<void> {
   await page.getByRole('region', { name: 'Retry Storm explanation' }).waitFor();
   await say(page, 'The sandbox: five demos, each with an explanation and a fixed variant', 3500);
   await page.getByLabel('Speed').selectOption('10');
-  mark('stormStart');
+  mark('storm:in');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await caption(page, 'At 20 s the database slows down for 10 s; clients retry at once');
   await runTo(page, 24);
   await caption(page, 'Queues fill, p99 climbs past the timeout, failures cascade up the graph');
   await runTo(page, 40);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
-  mark('stormEnd');
+  mark('storm:out');
   await sleep(800);
   await shot(page, 'editor-retry-storm');
   await say(
@@ -157,9 +162,11 @@ async function tour(page: Page, t0: number): Promise<void> {
   await page.getByLabel('Speed').selectOption('max');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await runStatus(page, 'done');
+  mark('results:in');
   await page.getByRole('tab', { name: /Results/ }).click();
   await sleep(600);
   await say(page, 'Results: SLOs, latency percentiles, success ratio and the cost per hour', 3500);
+  mark('results:out');
   await shot(page, 'results');
 
   // 4. The fixed variant, with chaos injected while it runs.
@@ -169,7 +176,7 @@ async function tour(page: Page, t0: number): Promise<void> {
   await page.getByRole('tab', { name: 'Charts' }).click();
   await say(page, 'The fixed design: backoff with jitter, deadlines and a circuit breaker', 3000);
   await page.getByLabel('Speed').selectOption('5');
-  mark('chaosStart');
+  mark('chaos:in');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await caption(page, 'Chaos while it runs: open a component’s chaos menu');
   await runTo(page, 12);
@@ -188,7 +195,7 @@ async function tour(page: Page, t0: number): Promise<void> {
   await page.getByRole('menuitem', { name: /Recover all/ }).click();
   await runTo(page, 30);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
-  mark('chaosEnd');
+  mark('chaos:out');
   await sleep(600);
   await shot(page, 'charts-chaos');
 
@@ -214,6 +221,7 @@ async function tour(page: Page, t0: number): Promise<void> {
   await page.getByTestId('current-user').waitFor();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await say(page, 'Saved to My designs', 2000);
+  mark('share:in');
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   const shareUrl = await page.getByTestId('share-url').inputValue();
   await sleep(400);
@@ -229,6 +237,7 @@ async function tour(page: Page, t0: number): Promise<void> {
     'Anyone with the link sees it read-only, and can fork it into their own designs',
     4500,
   );
+  mark('share:out');
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await shot(page, 'shared-snapshot');
 
@@ -248,7 +257,7 @@ async function tour(page: Page, t0: number): Promise<void> {
     'The brief and goals on the left; only the allowed components in the palette',
     3500,
   );
-  mark('challengeStart');
+  mark('challenge:in');
   await page.getByLabel('Speed').selectOption('max');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await caption(page, 'A practice run is judged exactly like a submission');
@@ -263,7 +272,7 @@ async function tour(page: Page, t0: number): Promise<void> {
   await status.waitFor();
   await status.filter({ hasText: /^(Passed|Failed|Error)$/ }).waitFor({ timeout: 180_000 });
   await sleep(1500);
-  mark('challengeEnd');
+  mark('challenge:out');
   await say(
     page,
     'The verdict streams in live, seed by seed, with the goal each seed missed',
@@ -272,9 +281,11 @@ async function tour(page: Page, t0: number): Promise<void> {
   await shot(page, 'submission-failed', undefined, {
     upTo: page.getByLabel('Results per hidden seed'),
   });
+  mark('leaderboard:in');
   await page.getByRole('link', { name: 'Leaderboard' }).first().click();
   await page.getByRole('table', { name: 'Leaderboard' }).waitFor();
   await say(page, 'Passing designs are ranked by cost on the leaderboard', 3000);
+  mark('leaderboard:out');
   await shot(page, 'leaderboard', undefined, {
     upTo: page.getByRole('table', { name: 'Leaderboard' }),
   });
@@ -298,12 +309,15 @@ async function tour(page: Page, t0: number): Promise<void> {
   await shot(page, 'designs', undefined, { upTo: page.getByRole('table', { name: 'Designs' }) });
   await page.goto(`${BASE_URL}/play`);
   await page.getByTestId('sim-clock').waitFor();
+  mark('shortcuts:in');
   await page.keyboard.press('?');
   const keys = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
   await keys.waitFor();
   await say(page, 'Everything works from the keyboard: press ? for the shortcuts', 3000);
+  mark('shortcuts:out');
   await shot(page, 'shortcuts', keys);
   await page.keyboard.press('Escape');
+  mark('dark:in');
   await demos.getByRole('button', { name: 'Thundering Herd' }).click();
   await page.getByRole('button', { name: 'Switch to the dark theme' }).click();
   await page.getByLabel('Speed').selectOption('5');
@@ -314,6 +328,7 @@ async function tour(page: Page, t0: number): Promise<void> {
   await sleep(600);
   await shot(page, 'editor-dark');
   await say(page, 'Brownout: watch your architecture fail before production does', 3500);
+  mark('dark:out');
   await page.getByRole('button', { name: 'Switch to the light theme' }).click();
 }
 
@@ -380,6 +395,39 @@ function gif(video: string, name: string, from: number, to: number, speed: numbe
   console.log(`  ${name}.gif (${(statSync(out).size / 1e6).toFixed(1)} MB)`);
 }
 
+/** The walkthrough: the marked stretches of the recording, each sped up, in one short GIF. */
+const HIGHLIGHTS: [name: string, speed: number][] = [
+  ['landing', 2.5],
+  ['sections', 3],
+  ['storm', 2],
+  ['results', 1.5],
+  ['chaos', 2.5],
+  ['share', 2.5],
+  ['challenge', 3],
+  ['leaderboard', 2],
+  ['shortcuts', 2],
+  ['dark', 2.5],
+];
+
+function reel(video: string): void {
+  const out = join(OUT, 'walkthrough.gif');
+  const parts = HIGHLIGHTS.map(([name, speed], i) => {
+    const from = marks[`${name}:in`];
+    const to = marks[`${name}:out`];
+    if (from === undefined || to === undefined) throw new Error(`No marks for ${name}`);
+    return `[0:v]trim=start=${from.toFixed(2)}:end=${to.toFixed(2)},setpts=(PTS-STARTPTS)/${speed}[v${i}]`;
+  });
+  const inputs = HIGHLIGHTS.map((_, i) => `[v${i}]`).join('');
+  ffmpeg([
+    '-i',
+    video,
+    '-filter_complex',
+    `${parts.join(';')};${inputs}concat=n=${HIGHLIGHTS.length}:v=1:a=0,fps=10,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`,
+    out,
+  ]);
+  console.log(`  walkthrough.gif (${(statSync(out).size / 1e6).toFixed(1)} MB)`);
+}
+
 mkdirSync(OUT, { recursive: true });
 const dir = mkdtempSync(join(tmpdir(), 'brownout-media-'));
 try {
@@ -408,12 +456,13 @@ try {
 
   const webm = readdirSync(dir).find((f) => f.endsWith('.webm'));
   if (!webm) throw new Error('Playwright did not write a video');
-  const video = join(dir, webm);
+  // Playwright's WebM is noisy, and dithering turns noise into bytes: cut the GIFs from a
+  // clean x264 encode instead.
+  const video = join(dir, 'clean.mp4');
   console.log('Encoding');
-  const mp4 = join(OUT, 'walkthrough.mp4');
   ffmpeg([
     '-i',
-    video,
+    join(dir, webm),
     '-vf',
     'fps=30',
     '-c:v',
@@ -424,14 +473,12 @@ try {
     '28',
     '-pix_fmt',
     'yuv420p',
-    '-movflags',
-    '+faststart',
     '-an',
-    mp4,
+    video,
   ]);
-  console.log(`  walkthrough.mp4 (${(statSync(mp4).size / 1e6).toFixed(1)} MB)`);
-  gif(video, 'chaos', marks.chaosStart!, marks.chaosEnd!, 1);
-  gif(video, 'challenge', marks.challengeStart!, marks.challengeEnd!, 1.25);
+  reel(video);
+  gif(video, 'chaos', marks['chaos:in']!, marks['chaos:out']!, 1);
+  gif(video, 'challenge', marks['challenge:in']!, marks['challenge:out']!, 1.25);
 } finally {
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
 }
