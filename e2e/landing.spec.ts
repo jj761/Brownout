@@ -1,5 +1,6 @@
 // The landing page: hero, the live Retry Storm demo, calls to action; plus the global theme
 // toggle, the shortcuts help and the small-screen notice in the editor.
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 test('landing: the live demo runs and switches to the fixed design @smoke', async ({ page }) => {
@@ -7,14 +8,14 @@ test('landing: the live demo runs and switches to the fixed design @smoke', asyn
   await expect(
     page.getByRole('heading', {
       level: 1,
-      name: 'Watch your architecture fail before production does.',
+      name: 'Backend system design simulator',
     }),
   ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open the sandbox' }).first()).toHaveAttribute(
     'href',
     '/play',
   );
-  await expect(page.getByRole('link', { name: 'Try a challenge' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Try a challenge' }).first()).toHaveAttribute(
     'href',
     '/challenges',
   );
@@ -22,7 +23,7 @@ test('landing: the live demo runs and switches to the fixed design @smoke', asyn
   const demo = page.getByRole('figure', { name: 'Live simulation of the Retry Storm demo' });
   await demo.scrollIntoViewIfNeeded();
   // The run advances on its own and reports how many requests succeed.
-  const clock = demo.locator('figcaption span').first();
+  const clock = demo.getByTestId('demo-clock');
   await expect
     .poll(async () => (await clock.textContent()) ?? '', { timeout: 30_000 })
     .toMatch(/^0:0[2-9]|^0:[1-9]|^1:/);
@@ -41,15 +42,25 @@ test('landing: the live demo runs and switches to the fixed design @smoke', asyn
   await expect(demo.getByRole('button', { name: 'Play the demo' })).toBeVisible();
 });
 
+// <html> also carries the landing hero's entrance classes, so check the theme class itself
+// and that the other theme is gone.
+const LIGHT = /(^|\s)light(\s|$)/;
+const DARK = /(^|\s)dark(\s|$)/;
+async function expectTheme(page: Page, theme: 'light' | 'dark') {
+  const html = page.locator('html');
+  await expect(html).toHaveClass(theme === 'light' ? LIGHT : DARK);
+  await expect(html).not.toHaveClass(theme === 'light' ? DARK : LIGHT);
+}
+
 test('the dark theme persists across reloads', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('html')).toHaveClass('light');
+  await expectTheme(page, 'light');
   await page.getByRole('button', { name: 'Switch to the dark theme' }).click();
-  await expect(page.locator('html')).toHaveClass('dark');
+  await expectTheme(page, 'dark');
   await page.reload();
-  await expect(page.locator('html')).toHaveClass('dark');
+  await expectTheme(page, 'dark');
   await page.getByRole('button', { name: 'Switch to the light theme' }).click();
-  await expect(page.locator('html')).toHaveClass('light');
+  await expectTheme(page, 'light');
 });
 
 test('? opens the keyboard shortcuts', async ({ page }) => {

@@ -13,6 +13,7 @@ import { initialRunState, useRunStore } from '../../stores/runStore';
 import { summarize, useValidationStore } from '../../stores/validationStore';
 import { Canvas } from '../editor/Canvas';
 import { runDoc } from '../editor/TopBar';
+import { StatusIcon, STATUS_TEXT, type Status } from '../ui/status';
 import { cx, fmtClock } from '../ui/ui';
 
 type Variant = 'broken' | 'fixed';
@@ -63,7 +64,7 @@ export default function LiveDemo() {
   // Only run while on screen: no work for a demo nobody is looking at.
   useEffect(() => {
     const el = box.current;
-    if (el === null) return;
+    if (el === null || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(([e]) => setVisible(e?.isIntersecting ?? false), {
       threshold: 0.2,
     });
@@ -99,15 +100,15 @@ export default function LiveDemo() {
         <figure
           ref={box}
           aria-label="Live simulation of the Retry Storm demo"
-          className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl shadow-black/40"
+          className="demo-window flex h-full flex-col overflow-hidden rounded-lg border border-line-strong bg-bg"
         >
-          <div className="flex flex-wrap items-center gap-3 border-b border-zinc-800 px-4 py-2.5">
-            <span className="text-sm font-semibold">Retry Storm</span>
-            <span className="text-xs text-zinc-400">live, {SPEED}× speed</span>
+          <div className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-4">
+            <span className="text-sm font-medium whitespace-nowrap">Retry Storm</span>
+            <span className="text-xs text-muted max-sm:hidden">Live at {SPEED}× speed</span>
             <div
               role="group"
               aria-label="Design"
-              className="ml-auto flex rounded-lg border border-zinc-700 p-0.5 text-xs"
+              className="ml-auto flex h-8 rounded-md border border-line-strong bg-raised p-0.5 text-xs"
             >
               {(['broken', 'fixed'] as const).map((v) => (
                 <button
@@ -116,10 +117,8 @@ export default function LiveDemo() {
                   aria-pressed={variant === v}
                   onClick={() => setVariant(v)}
                   className={cx(
-                    'rounded-md px-2.5 py-1 font-medium',
-                    variant === v
-                      ? 'bg-zinc-800 text-zinc-50'
-                      : 'text-zinc-400 hover:text-zinc-100',
+                    'rounded-sm px-2.5 font-medium whitespace-nowrap transition-colors duration-150',
+                    variant === v ? 'bg-ink text-bg' : 'text-muted hover:text-ink',
                   )}
                 >
                   {v === 'broken' ? 'Before' : 'After the fix'}
@@ -130,29 +129,31 @@ export default function LiveDemo() {
               type="button"
               onClick={() => setWanted((w) => !w)}
               aria-label={wanted ? 'Pause the demo' : 'Play the demo'}
-              className="rounded-lg border border-zinc-700 p-1.5 text-zinc-300 hover:bg-zinc-800"
+              className="tool-btn tool-btn--icon"
             >
               {wanted ? (
-                <Pause className="size-3.5" aria-hidden />
+                <Pause className="size-4" aria-hidden />
               ) : (
-                <Play className="size-3.5" aria-hidden />
+                <Play className="size-4" aria-hidden />
               )}
             </button>
           </div>
-          <div className="relative h-72 sm:h-80 lg:h-96">
+          <DemoStatus variant={variant} />
+          <div className="relative min-h-0 flex-1 bg-surface">
             <Canvas demo />
           </div>
-          <DemoStatus variant={variant} />
         </figure>
       </ReactFlowProvider>
     </ControllerContext>
   );
 }
 
-function phase(t: number): string {
+function phase(t: number, variant: Variant): string {
   if (t < FAULT_START_MS) return 'Normal traffic, the API at about 60% load';
   if (t < FAULT_END_MS) return 'The database runs 4× slower (20–30 s)';
-  return 'The slowdown is over';
+  return variant === 'broken'
+    ? 'Retries keep the system overloaded after the database recovered'
+    : 'Backoff, deadlines and a circuit breaker: it recovers within seconds';
 }
 
 function DemoStatus({ variant }: { variant: Variant }) {
@@ -161,37 +162,27 @@ function DemoStatus({ variant }: { variant: Variant }) {
   const client = useNodeStats(CLIENT_ID);
   const done = (client?.rootsOkRps ?? 0) + (client?.rootsFailRps ?? 0);
   const success = client && done > 0 ? client.rootsOkRps / done : null;
-  const tone =
-    success === null
-      ? 'text-zinc-300'
-      : success >= 0.95
-        ? 'text-emerald-300'
-        : success >= 0.5
-          ? 'text-amber-300'
-          : 'text-red-300';
-  const after = simTime >= FAULT_END_MS;
+  const status: Status =
+    success === null ? 'neutral' : success >= 0.95 ? 'ok' : success >= 0.5 ? 'warn' : 'fail';
   return (
-    <figcaption className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-zinc-800 px-4 py-3 text-sm">
-      <span className="font-mono text-xs text-zinc-400 tabular-nums">
-        {fmtClock(simTime)} / {fmtClock(duration)}
+    <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-b border-line px-4 py-2 text-sm">
+      <span className="font-medium tabular-nums" data-testid="demo-clock">
+        {fmtClock(simTime)}
+        <span className="text-xs font-normal text-muted"> / {fmtClock(duration)}</span>
       </span>
-      <span className="text-zinc-300">{phase(simTime)}</span>
-      <span className="ml-auto flex items-baseline gap-2">
-        <span className="text-xs text-zinc-400">Requests succeeding</span>
+      <span className="min-w-0 flex-1 text-muted max-sm:basis-full max-sm:order-last">
+        {phase(simTime, variant)}
+      </span>
+      <span className="flex items-center gap-2 max-sm:ml-auto">
+        <span className="text-xs text-muted">Requests succeeding</span>
+        <StatusIcon status={status} />
         <span
-          className={cx('font-mono text-lg font-semibold tabular-nums', tone)}
+          className={cx('text-xl font-medium tabular-nums', STATUS_TEXT[status])}
           data-testid="demo-success"
         >
           {success === null ? '–' : `${Math.round(success * 100)}%`}
         </span>
       </span>
-      {after && (
-        <span className="w-full text-xs text-zinc-400">
-          {variant === 'broken'
-            ? 'Retries keep the system overloaded long after the database recovered.'
-            : 'Backoff, deadlines and a circuit breaker: it recovers within seconds.'}
-        </span>
-      )}
-    </figcaption>
+    </div>
   );
 }

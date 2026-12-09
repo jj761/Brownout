@@ -52,7 +52,8 @@ export function Overlay() {
 
   useEffect(() => {
     const canvas = canvasRef.current!;
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return; // no 2D canvas (a test DOM): draw nothing
     let raf = 0;
     let w = 0;
     let h = 0;
