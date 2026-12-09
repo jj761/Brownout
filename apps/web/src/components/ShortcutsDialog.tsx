@@ -64,28 +64,28 @@ export function ShortcutsDialog() {
   return (
     <Dialog.Root open={open} onOpenChange={(o) => useShortcuts.setState({ open: o })}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[28rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl">
-          <Dialog.Title className="text-base font-semibold">Keyboard shortcuts</Dialog.Title>
-          <Dialog.Description className="mt-1 text-sm text-zinc-400">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgb(11_12_14/0.45)]" />
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[28rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 float p-6">
+          <Dialog.Title className="text-base font-medium tracking-[-0.01em]">
+            Keyboard shortcuts
+          </Dialog.Title>
+          <Dialog.Description className="mt-1 text-sm text-muted">
             Editor shortcuts work on the canvas, not while typing in a field.
           </Dialog.Description>
           {GROUPS.map((g) => (
             <section key={g.title} className="mt-4">
-              <h3 className="mb-1.5 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-                {g.title}
-              </h3>
+              <h3 className="mb-2 text-xs font-medium text-muted">{g.title}</h3>
               <dl className="space-y-1.5 text-sm">
                 {g.rows.map(([combos, action]) => (
                   <div key={action} className="flex items-center gap-4">
                     <dt className="flex w-48 shrink-0 flex-wrap items-center gap-1">
                       {combos.map((keys, i) => (
                         <span key={keys.join('+')} className="flex items-center gap-1">
-                          {i > 0 && <span className="text-xs text-zinc-500">or</span>}
+                          {i > 0 && <span className="text-xs text-muted">or</span>}
                           {keys.map((k) => (
                             <kbd
                               key={k}
-                              className="rounded border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-200"
+                              className="inline-grid h-6 min-w-6 place-items-center rounded-sm border border-line-strong bg-bg px-1.5 font-sans text-xs font-medium"
                             >
                               {k}
                             </kbd>
@@ -93,15 +93,13 @@ export function ShortcutsDialog() {
                         </span>
                       ))}
                     </dt>
-                    <dd className="text-zinc-300">{action}</dd>
+                    <dd>{action}</dd>
                   </div>
                 ))}
               </dl>
             </section>
           ))}
-          <Dialog.Close className="mt-5 h-8 w-full rounded-lg border border-zinc-700 text-sm font-medium hover:bg-zinc-800">
-            Close
-          </Dialog.Close>
+          <Dialog.Close className="tool-btn mt-6 w-full text-sm">Close</Dialog.Close>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

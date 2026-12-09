@@ -8,14 +8,13 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
-  primary:
-    'bg-amber-500 text-black hover:brightness-110 disabled:bg-amber-500/40 disabled:hover:brightness-100',
-  secondary:
-    'border border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800 disabled:text-zinc-500',
-  ghost: 'text-zinc-300 hover:bg-zinc-800 hover:text-zinc-50 disabled:text-zinc-600',
-  danger: 'border border-red-900/60 text-red-300 hover:bg-red-950/60 disabled:text-zinc-600',
+  primary: 'tool-btn--primary',
+  secondary: '',
+  ghost: 'tool-btn--quiet',
+  danger: 'tool-btn--danger',
 };
 
+/** A tool button (DESIGN.md: 32px, a 1px line); `sm` is 28px for dense rows. */
 export function Button({
   variant = 'secondary',
   size = 'md',
@@ -25,22 +24,25 @@ export function Button({
   return (
     <button
       type="button"
-      className={cx(
-        'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed',
-        size === 'sm' ? 'h-7 px-2 text-xs' : 'h-8 px-3 text-sm',
-        VARIANTS[variant],
-        className,
-      )}
+      className={cx('tool-btn', size === 'sm' && 'h-7 px-2', VARIANTS[variant], className)}
       {...props}
     />
   );
 }
 
+/** A group label in a panel: 13px, medium, muted, sentence case. */
 export function SectionTitle({ children }: { children: ReactNode }) {
+  return <h3 className="mb-2 text-xs font-medium text-muted">{children}</h3>;
+}
+
+/** The Brownout mark: three bars stepping down, a supply losing power. */
+export function Mark({ className }: { className?: string }) {
   return (
-    <h3 className="mb-2 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
-      {children}
-    </h3>
+    <svg viewBox="0 0 18 18" aria-hidden className={cx('size-[18px] shrink-0', className)}>
+      <rect x="0" y="1" width="18" height="4" fill="currentColor" />
+      <rect x="0" y="7" width="12.6" height="4" fill="currentColor" />
+      <rect x="0" y="13" width="7.2" height="4" fill="currentColor" />
+    </svg>
   );
 }
 

@@ -15,7 +15,7 @@ export function App() {
       </main>
       <LoginDialog />
       <ShortcutsDialog />
-      <Toaster theme={theme} position="bottom-right" richColors closeButton />
+      <Toaster theme={theme} position="bottom-right" closeButton />
     </div>
   );
 }

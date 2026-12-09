@@ -126,7 +126,7 @@ importers:
       '@brownout/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@fontsource/inter':
+      '@fontsource-variable/reddit-sans':
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/jetbrains-mono':
@@ -813,8 +813,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource/inter@5.3.1':
-    resolution: {integrity: sha512-RaUCOltVCcHt10SO6RK5+93r+TfQkvgqZNetztdxEfEwb/+nLNGrDryDKg3giaDv5w5b9jL3WGFh4PIBUHhRHw==}
+  '@fontsource-variable/reddit-sans@5.3.1':
+    resolution: {integrity: sha512-RxZVR5U1C7D5GOWgE9V1X1EfzFudSEzOg7Oo/2CPxo3nlYAUSddH9S3CTB1EwofBcozrbesVPlV5eTXPo6xVew==}
 
   '@fontsource/jetbrains-mono@5.3.1':
     resolution: {integrity: sha512-3OfoLKmS/+uhTMWUhJRlrzkw/1L0fFQ76nMa6KEa4XooF2vI1h8kFIf2G7LOt9GMiYnXWHBfFKwDjrpjqy/5bQ==}
@@ -4642,7 +4642,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource/inter@5.3.1': {}
+  '@fontsource-variable/reddit-sans@5.3.1': {}
 
   '@fontsource/jetbrains-mono@5.3.1': {}
 

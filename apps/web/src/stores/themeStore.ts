@@ -1,4 +1,4 @@
-// Colour theme: dark by default, light on request. public/theme-init.js applies the saved
+// Colour theme: light by default, dark on request. public/theme-init.js applies the saved
 // choice before the first paint; this store keeps React in step with the <html> class.
 import { create } from 'zustand';
 
@@ -7,7 +7,7 @@ export type Theme = 'dark' | 'light';
 const KEY = 'brownout:theme';
 
 function current(): Theme {
-  return document.documentElement.classList.contains('light') ? 'light' : 'dark';
+  return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 }
 
 type ThemeState = { theme: Theme; toggle: () => void };

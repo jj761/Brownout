@@ -26,7 +26,8 @@ test('landing: the live demo runs and switches to the fixed design @smoke', asyn
   await expect
     .poll(async () => (await clock.textContent()) ?? '', { timeout: 30_000 })
     .toMatch(/^0:0[2-9]|^0:[1-9]|^1:/);
-  await expect(demo.getByText(/^\d+%$/)).toBeVisible();
+  await expect(demo.getByTestId('demo-success')).toBeVisible();
+  await expect(demo.getByTestId('demo-success')).toHaveText(/^\d+%$/);
 
   const after = demo.getByRole('button', { name: 'After the fix' });
   await after.click();
@@ -40,15 +41,15 @@ test('landing: the live demo runs and switches to the fixed design @smoke', asyn
   await expect(demo.getByRole('button', { name: 'Play the demo' })).toBeVisible();
 });
 
-test('the light theme persists across reloads', async ({ page }) => {
+test('the dark theme persists across reloads', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('html')).toHaveClass('dark');
-  await page.getByRole('button', { name: 'Switch to the light theme' }).click();
-  await expect(page.locator('html')).toHaveClass('light');
-  await page.reload();
   await expect(page.locator('html')).toHaveClass('light');
   await page.getByRole('button', { name: 'Switch to the dark theme' }).click();
   await expect(page.locator('html')).toHaveClass('dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass('dark');
+  await page.getByRole('button', { name: 'Switch to the light theme' }).click();
+  await expect(page.locator('html')).toHaveClass('light');
 });
 
 test('? opens the keyboard shortcuts', async ({ page }) => {

@@ -48,15 +48,15 @@ describe('app shell', () => {
     expect((await screen.findByTestId('current-user')).textContent).toBe('ada');
   });
 
-  it('switches to the light theme and remembers it', async () => {
-    document.documentElement.className = 'dark';
+  it('starts light, switches to the dark theme and remembers it', async () => {
+    document.documentElement.className = 'light';
     renderApp();
-    fireEvent.click(await screen.findByRole('button', { name: 'Switch to the light theme' }));
-    expect(document.documentElement.className).toBe('light');
-    expect(localStorage.getItem('brownout:theme')).toBe('light');
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to the dark theme' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch to the dark theme' }));
     expect(document.documentElement.className).toBe('dark');
     expect(localStorage.getItem('brownout:theme')).toBe('dark');
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to the light theme' }));
+    expect(document.documentElement.className).toBe('light');
+    expect(localStorage.getItem('brownout:theme')).toBe('light');
   });
 
   it('opens the keyboard shortcuts with ?', async () => {

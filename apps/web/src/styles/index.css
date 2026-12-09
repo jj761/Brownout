@@ -1,77 +1,116 @@
 @import 'tailwindcss';
 
+/*
+ * Brownout tokens (DESIGN.md). Light is the default theme and dark its inverse; both set the
+ * same variables, and the Tailwind theme below reads them, so a class like bg-raised or
+ * text-fail-ink follows the theme without a dark: variant.
+ */
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
-
-  /* Muted text: a little lighter than Tailwind's zinc-500 so it keeps 4.5:1 on the panels. */
-  --color-zinc-500: oklch(62% 0.016 286);
-
-  --color-accent: #f59e0b;
-  --color-accent-strong: #d97706;
-
-  --color-status-ok: #22c55e;
-  --color-status-warn: #f59e0b;
-  --color-status-fail: #ef4444;
-  --color-status-neutral: #94a3b8;
-}
-
-/*
- * Light theme. The UI is written dark-first, so instead of a light: variant on every class
- * the palette flips: zinc runs the other way, and each tone's pale tints become dark text
- * while its dark shades become pale backgrounds. The 500s (status colours) stay put.
- */
-html.dark {
-  color-scheme: dark;
-}
-
+:root,
 html.light {
   color-scheme: light;
-  --color-zinc-500: oklch(52% 0.016 286);
-  --color-zinc-50: oklch(14.1% 0.005 285.823);
-  --color-zinc-100: oklch(21% 0.006 285.885);
-  --color-zinc-200: oklch(27.4% 0.006 286.033);
-  --color-zinc-300: oklch(37% 0.013 285.805);
-  --color-zinc-400: oklch(44.2% 0.017 285.786);
-  --color-zinc-600: oklch(70.5% 0.015 286.067);
-  --color-zinc-700: oklch(87.1% 0.006 286.286);
-  --color-zinc-800: oklch(92% 0.004 286.32);
-  --color-zinc-900: oklch(96.7% 0.001 286.375);
-  --color-zinc-950: oklch(98.5% 0 none);
-  --color-red-200: oklch(44.4% 0.177 26.899);
-  --color-red-300: oklch(50.5% 0.213 27.518);
-  --color-red-400: oklch(50.5% 0.213 27.518);
-  --color-red-600: oklch(70.4% 0.191 22.216);
-  --color-red-700: oklch(80.8% 0.114 19.571);
-  --color-red-800: oklch(88.5% 0.062 18.334);
-  --color-red-900: oklch(93.6% 0.032 17.717);
-  --color-red-950: oklch(97.1% 0.013 17.38);
-  --color-amber-200: oklch(47.3% 0.137 46.201);
-  --color-amber-300: oklch(55.5% 0.163 48.998);
-  --color-amber-400: oklch(55.5% 0.163 48.998);
-  --color-amber-600: oklch(82.8% 0.189 84.429);
-  --color-amber-700: oklch(87.9% 0.169 91.605);
-  --color-amber-800: oklch(92.4% 0.12 95.746);
-  --color-amber-900: oklch(96.2% 0.059 95.617);
-  --color-amber-950: oklch(98.7% 0.022 95.277);
-  --color-emerald-200: oklch(43.2% 0.095 166.913);
-  --color-emerald-300: oklch(50.8% 0.118 165.612);
-  --color-emerald-400: oklch(50.8% 0.118 165.612);
-  --color-emerald-600: oklch(76.5% 0.177 163.223);
-  --color-emerald-700: oklch(84.5% 0.143 164.978);
-  --color-emerald-800: oklch(90.5% 0.093 164.15);
-  --color-emerald-900: oklch(95% 0.052 163.051);
-  --color-emerald-950: oklch(97.9% 0.021 166.113);
-  --color-sky-200: oklch(44.3% 0.11 240.79);
-  --color-sky-300: oklch(50% 0.134 242.749);
-  --color-sky-400: oklch(50% 0.134 242.749);
-  --color-sky-600: oklch(74.6% 0.16 232.661);
-  --color-sky-700: oklch(82.8% 0.111 230.318);
-  --color-sky-800: oklch(90.1% 0.058 230.902);
-  --color-sky-900: oklch(95.1% 0.026 236.824);
-  --color-sky-950: oklch(97.7% 0.013 236.62);
+  --bg: #eef0f3;
+  --surface: #e2e5ea;
+  --raised: #fafbfc;
+  --ink: #0b0c0e;
+  --muted: #5d6470;
+  --header: #0b0c0e;
+  --header-ink: #eef0f3;
+  --header-muted: #a3a8b0;
+  --sand: #d9ccb7;
+  --sand-ink: #2a2622;
+  --action: #1f2de6;
+  --action-ink: #ffffff;
+  --ok: #007a55;
+  --ok-ink: #006e4c;
+  --warn: #a86b00;
+  --warn-ink: #8a5a00;
+  --fail: #c2410c;
+  --fail-ink: #b93a0a;
+  --neutral: #646b77;
+  --shadow-float: 0 8px 24px rgb(11 12 14 / 0.16);
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg: #17181a;
+  --surface: #0b0c0e;
+  --raised: #202226;
+  --ink: #eef0f3;
+  --muted: #9a9ea6;
+  --header: #0b0c0e;
+  --header-ink: #eef0f3;
+  --header-muted: #a3a8b0;
+  --sand: #2a2622;
+  --sand-ink: #e9e0d2;
+  --action: #5f86ff;
+  --action-ink: #0b0c0e;
+  --ok: #34c38f;
+  --ok-ink: #34c38f;
+  --warn: #f0b429;
+  --warn-ink: #f0b429;
+  --fail: #ff7849;
+  --fail-ink: #ff7849;
+  --neutral: #9aa0a8;
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+:root {
+  --line: color-mix(in oklab, var(--ink) 13%, transparent);
+  --line-strong: color-mix(in oklab, var(--ink) 30%, transparent);
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-panel: 200ms;
+  --m-slide: 240ms;
+  --m-state: 300ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --font-sans: 'Reddit Sans Variable', 'Reddit Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-header: var(--header);
+  --color-header-ink: var(--header-ink);
+  --color-header-muted: var(--header-muted);
+  --color-sand: var(--sand);
+  --color-sand-ink: var(--sand-ink);
+  --color-action: var(--action);
+  --color-action-ink: var(--action-ink);
+  --color-ok: var(--ok);
+  --color-ok-ink: var(--ok-ink);
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
+  --color-fail: var(--fail);
+  --color-fail-ink: var(--fail-ink);
+  --color-neutral: var(--neutral);
+
+  --shadow-float: var(--shadow-float);
+  --ease-ui: var(--ease);
+}
+
+@theme {
+  /* Nothing is set below 13px: the smallest step of the scale is 13. */
+  --text-xs: 13px;
+  --text-xs--line-height: 18px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 26px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
 }
 
 html,
@@ -81,9 +120,239 @@ body,
 }
 
 body {
-  @apply bg-zinc-950 font-sans text-zinc-100 antialiased;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 :focus-visible {
-  @apply outline-2 outline-offset-2 outline-amber-400;
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--action) 24%, transparent);
+}
+
+/* ------------------------------------------------------------------ shared tool parts */
+
+@layer components {
+  /* A tool button: 32px, a 1px line on the raised ground. */
+  .tool-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--raised);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transition:
+      background-color var(--m-in) var(--ease),
+      border-color var(--m-in) var(--ease),
+      transform var(--m-press) var(--ease);
+  }
+  .tool-btn:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--raised) 92%, var(--ink));
+  }
+  .tool-btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+  }
+  .tool-btn:disabled {
+    color: var(--muted);
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+  .tool-btn--icon {
+    width: 32px;
+    padding: 0;
+  }
+  .tool-btn--primary {
+    background: var(--action);
+    border-color: transparent;
+    color: var(--action-ink);
+  }
+  .tool-btn--primary:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--action) 86%, var(--ink));
+  }
+  .tool-btn--quiet {
+    border-color: transparent;
+    background: transparent;
+  }
+  .tool-btn--quiet:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--ink) 7%, transparent);
+  }
+  .tool-btn--danger {
+    color: var(--fail-ink);
+    border-color: color-mix(in oklab, var(--fail) 45%, transparent);
+  }
+
+  /* A field: 32px on the raised ground, the action border and a soft ring on focus. */
+  .field {
+    height: 32px;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--raised);
+    color: var(--ink);
+    padding: 0 8px;
+    font-size: 14px;
+    transition:
+      border-color 140ms var(--ease),
+      box-shadow 140ms var(--ease);
+  }
+  .field:focus-visible {
+    outline: none;
+    border-color: var(--action);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--action) 22%, transparent);
+  }
+  .field:disabled,
+  .field[readonly] {
+    color: var(--muted);
+    background: color-mix(in oklab, var(--raised) 60%, var(--bg));
+  }
+  select.field {
+    appearance: none;
+    padding-right: 26px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23808690' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 12px;
+  }
+
+  /* A text link: action ink on a faint underline that darkens on hover. */
+  .text-link {
+    color: var(--action);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--action) 35%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--m-in) var(--ease);
+  }
+  .text-link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* A floating surface: menus, popovers, dialogs, toasts. */
+  .float {
+    background: var(--raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    box-shadow: var(--shadow-float);
+  }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 8px;
+    border-radius: 4px;
+    font-size: 14px;
+    color: var(--ink);
+    cursor: pointer;
+    outline: none;
+    user-select: none;
+  }
+  .menu-item[data-highlighted],
+  .menu-item:hover {
+    background: color-mix(in oklab, var(--ink) 7%, transparent);
+  }
+  .menu-item[data-disabled] {
+    color: var(--muted);
+    cursor: default;
+    background: none;
+  }
+
+  /* Hatching: the pattern that marks a fail level besides its colour. */
+  .hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      transparent 0 3px,
+      color-mix(in oklab, var(--raised) 55%, transparent) 3px 5px
+    );
+  }
+}
+
+/* The status of a run in skeletons: a slow pulse, still under reduced motion. */
+@keyframes pulse-soft {
+  50% {
+    opacity: 0.55;
+  }
+}
+.skeleton {
+  background: var(--surface);
+  border-radius: 4px;
+  animation: pulse-soft 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Toasts (sonner): our floating surface, a status glyph in its colour. */
+[data-sonner-toaster] [data-sonner-toast] {
+  --normal-bg: var(--raised);
+  --normal-text: var(--ink);
+  --normal-border: var(--line-strong);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  border-radius: 6px;
+  box-shadow: var(--shadow-float);
+}
+[data-sonner-toast][data-type='success'] [data-icon] {
+  color: var(--ok);
+}
+[data-sonner-toast][data-type='error'] [data-icon] {
+  color: var(--fail);
+}
+[data-sonner-toast][data-type='warning'] [data-icon] {
+  color: var(--warn);
+}
+[data-sonner-toast] [data-description] {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* React Flow chrome on the theme: zoom controls as tool buttons, a quiet attribution. */
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-controls-box-shadow: none;
+  --xy-controls-button-background-color: var(--raised);
+  --xy-controls-button-background-color-hover: color-mix(in oklab, var(--raised) 92%, var(--ink));
+  --xy-controls-button-color: var(--ink);
+  --xy-controls-button-color-hover: var(--ink);
+  --xy-controls-button-border-color: var(--line);
+  --xy-attribution-background-color: transparent;
+}
+.react-flow__controls {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.react-flow__controls-button {
+  width: 28px;
+  height: 28px;
+}
+.react-flow__attribution {
+  font-size: 13px;
+  line-height: 18px;
+}
+.react-flow__attribution a {
+  color: var(--muted);
 }

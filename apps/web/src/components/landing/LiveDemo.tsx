@@ -34,7 +34,8 @@ function loadVariant(v: Variant): void {
   );
 }
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion = () =>
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 export default function LiveDemo() {
   const [ctrl] = useState(() => new SimController());
@@ -177,7 +178,10 @@ function DemoStatus({ variant }: { variant: Variant }) {
       <span className="text-zinc-300">{phase(simTime)}</span>
       <span className="ml-auto flex items-baseline gap-2">
         <span className="text-xs text-zinc-400">Requests succeeding</span>
-        <span className={cx('font-mono text-lg font-semibold tabular-nums', tone)}>
+        <span
+          className={cx('font-mono text-lg font-semibold tabular-nums', tone)}
+          data-testid="demo-success"
+        >
           {success === null ? '–' : `${Math.round(success * 100)}%`}
         </span>
       </span>
