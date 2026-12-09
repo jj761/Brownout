@@ -356,3 +356,78 @@ body {
 .react-flow__attribution a {
   color: var(--muted);
 }
+
+/* The skip link: first in the tab order, shown only while focused. */
+.skip-link {
+  position: fixed;
+  top: 6px;
+  left: 8px;
+  z-index: 60;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* React Flow removes the outline on focused nodes, edges and selections: put the ring back
+   for keyboard focus. */
+.react-flow .react-flow__node.selectable:focus-visible,
+.react-flow .react-flow__nodesselection-rect:focus-visible,
+.react-flow .react-flow__edge:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+.react-flow .react-flow__edge:focus-visible .react-flow__edge-path {
+  stroke: var(--action);
+}
+
+/* The bar is near-black in both themes: its focus ring is the light cobalt. */
+header.nav :focus-visible {
+  outline-color: #8fa8ff;
+}
+
+/* Tables on list and result pages: 13px cells, 40px rows, a rule under each row, the header
+   row on the surface ground, numbers right-aligned in tabular figures. */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.data-table th,
+.data-table td {
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+.data-table thead th {
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 500;
+}
+.data-table .num {
+  text-align: right;
+}
+.data-table tbody tr:hover {
+  background: var(--raised);
+}
+.data-table tr.is-mine {
+  background: color-mix(in oklab, var(--action) 7%, transparent);
+}
+.data-table a.row-link {
+  font-weight: 500;
+  color: var(--ink);
+}
+.data-table a.row-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

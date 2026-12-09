@@ -5,19 +5,23 @@ import type {
   Scenario,
   SubmissionStatus,
 } from '@brownout/shared';
-import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import { StatusIcon, STATUS_BORDER, STATUS_TEXT, type Status } from '../ui/status';
 import { cx, fmtMs } from '../ui/ui';
 
 const DIFFICULTY = ['', 'Easy', 'Medium', 'Hard', 'Expert'] as const;
 
 export function Difficulty({ level }: { level: ChallengeSummaryDto['difficulty'] }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
-      <span aria-hidden className="flex gap-0.5">
+    <span className="inline-flex items-center gap-2 text-[13px] text-muted">
+      <span aria-hidden className="flex gap-[3px]">
         {[1, 2, 3, 4].map((i) => (
           <span
             key={i}
-            className={cx('size-1.5 rounded-full', i <= level ? 'bg-amber-500' : 'bg-zinc-700')}
+            className={cx(
+              'size-2.5 border-[1.5px]',
+              i <= level ? 'border-ink bg-ink' : 'border-line-strong',
+            )}
           />
         ))}
       </span>
@@ -57,20 +61,19 @@ export const checkTarget = (c: Pick<ChallengeCheck, 'name' | 'target'>) =>
   `${RELATION[c.name]} ${checkValue(c.name, c.target)}`;
 
 export function CheckRow({ check }: { check: ChallengeCheck }) {
-  const Icon = check.pass ? CheckCircle2 : XCircle;
   return (
-    <li className="flex items-center gap-2 text-xs">
-      <Icon
-        className={cx('size-3.5 shrink-0', check.pass ? 'text-emerald-400' : 'text-red-400')}
-        aria-label={check.pass ? 'met' : 'missed'}
-      />
-      <span className="text-zinc-300">{checkLabel(check.name)}</span>
-      <span className="ml-auto font-mono text-zinc-200 tabular-nums">
+    <li className="flex items-center gap-2 text-[13px]">
+      <StatusIcon status={check.pass ? 'ok' : 'fail'} label={check.pass ? 'met' : 'missed'} />
+      <span className="text-ink">{checkLabel(check.name)}</span>
+      <span
+        className={cx(
+          'ml-auto font-medium tabular-nums',
+          check.pass ? 'text-ink' : 'text-fail-ink',
+        )}
+      >
         {checkValue(check.name, check.actual)}
       </span>
-      <span className="w-20 text-right font-mono text-zinc-500 tabular-nums">
-        {checkTarget(check)}
-      </span>
+      <span className="w-20 text-right text-muted tabular-nums">{checkTarget(check)}</span>
     </li>
   );
 }
@@ -92,12 +95,12 @@ export function goals(scenario: Scenario, drain: boolean): Goal[] {
   return out;
 }
 
-const STATUS: Record<SubmissionStatus, { label: string; tone: string }> = {
-  queued: { label: 'Queued', tone: 'border-zinc-700 text-zinc-300' },
-  running: { label: 'Running', tone: 'border-sky-700 text-sky-300' },
-  passed: { label: 'Passed', tone: 'border-emerald-700 text-emerald-300' },
-  failed: { label: 'Failed', tone: 'border-red-800 text-red-300' },
-  error: { label: 'Error', tone: 'border-amber-700 text-amber-300' },
+const STATUS: Record<SubmissionStatus, { label: string; status: Status }> = {
+  queued: { label: 'Queued', status: 'neutral' },
+  running: { label: 'Running', status: 'neutral' },
+  passed: { label: 'Passed', status: 'ok' },
+  failed: { label: 'Failed', status: 'fail' },
+  error: { label: 'Error', status: 'warn' },
 };
 
 export function StatusPill({ status }: { status: SubmissionStatus }) {
@@ -107,11 +110,16 @@ export function StatusPill({ status }: { status: SubmissionStatus }) {
     <span
       data-testid="submission-status"
       className={cx(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium',
-        s.tone,
+        'inline-flex h-7 items-center gap-1.5 rounded-sm border bg-raised px-2 text-[13px] font-medium',
+        STATUS_BORDER[s.status],
+        STATUS_TEXT[s.status],
       )}
     >
-      {busy && <Loader2 className="size-3 animate-spin" aria-hidden />}
+      {busy ? (
+        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+      ) : (
+        <StatusIcon status={s.status} className="size-3.5" />
+      )}
       {s.label}
     </span>
   );

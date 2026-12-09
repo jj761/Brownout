@@ -1,69 +1,78 @@
-// /challenges: the catalog. Each card opens the challenge; solved ones are marked.
-import { CheckCircle2, Trophy } from 'lucide-react';
+// /challenges: the catalog as a table. Each title opens the challenge; solved ones are marked.
 import { Link } from 'react-router';
 import { useChallenges } from '../api/hooks';
 import { Difficulty } from '../components/challenges/format';
+import { LoadError, Page } from '../components/ui/page';
 import { Skeleton } from '../components/ui/Skeleton';
+import { StatusIcon } from '../components/ui/status';
 
 export default function Challenges() {
   const list = useChallenges();
   return (
-    <div className="mx-auto max-w-4xl px-6 py-8">
-      <h1 className="text-xl font-semibold">Challenges</h1>
-      <p className="mt-1 max-w-2xl text-sm text-zinc-400">
-        Each challenge fixes the traffic, the failures and the hardware. Build a design that meets
-        every goal on five hidden seeds, as cheaply as you can. The cheapest passing designs top the
-        leaderboard.
-      </p>
+    <Page
+      title="Challenges"
+      lead="Each challenge sets the traffic, the faults and the hardware prices. Meet every goal on five hidden seeds, as cheaply as you can: the cheapest passing designs top the leaderboard."
+    >
       {list.isPending && (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2" role="status" aria-label="Loading">
+        <div role="status" aria-label="Loading the challenges" className="border-t border-line">
           {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className="h-24 rounded-xl" />
+            <div key={i} className="flex h-10 items-center gap-6 border-b border-line px-3">
+              <Skeleton className="h-3.5 w-40" />
+              <Skeleton className="h-3.5 w-24" />
+              <Skeleton className="ml-auto h-3.5 w-20" />
+            </div>
           ))}
         </div>
       )}
       {list.isError && (
-        <p className="mt-6 text-sm text-red-400">
-          Could not load the challenges.{' '}
-          <button type="button" className="underline" onClick={() => void list.refetch()}>
-            Retry
-          </button>
-        </p>
+        <LoadError what="Could not load the challenges." onRetry={() => void list.refetch()} />
       )}
       {list.data && (
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2" aria-label="Challenges">
-          {list.data.map((c, i) => (
-            <li
-              key={c.slug}
-              className="flex flex-col rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 hover:border-zinc-700"
-            >
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-xs text-zinc-500">{i + 1}</span>
-                <Link
-                  to={`/challenges/${c.slug}`}
-                  className="font-medium text-zinc-100 hover:text-amber-300"
-                >
-                  {c.title}
-                </Link>
-                {c.solved && (
-                  <span className="ml-auto inline-flex items-center gap-1 text-xs text-emerald-400">
-                    <CheckCircle2 className="size-3.5" aria-hidden /> Solved
-                  </span>
-                )}
-              </div>
-              <div className="mt-3 flex items-center justify-between">
-                <Difficulty level={c.difficulty} />
-                <Link
-                  to={`/challenges/${c.slug}/leaderboard`}
-                  className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-amber-300"
-                >
-                  <Trophy className="size-3.5" aria-hidden /> Leaderboard
-                </Link>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <table className="data-table" aria-label="Challenges">
+          <thead>
+            <tr>
+              <th scope="col" className="w-12 num">
+                #
+              </th>
+              <th scope="col">Challenge</th>
+              <th scope="col">Level</th>
+              <th scope="col">Status</th>
+              <th scope="col" className="num">
+                Ranking
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.data.map((c, i) => (
+              <tr key={c.slug}>
+                <td className="num text-muted">{i + 1}</td>
+                <td>
+                  <Link to={`/challenges/${c.slug}`} className="row-link">
+                    {c.title}
+                  </Link>
+                </td>
+                <td>
+                  <Difficulty level={c.difficulty} />
+                </td>
+                <td>
+                  {c.solved ? (
+                    <span className="inline-flex items-center gap-1.5 text-ok-ink">
+                      <StatusIcon status="ok" className="size-3.5" /> Solved
+                    </span>
+                  ) : (
+                    <span className="text-muted">Not solved yet</span>
+                  )}
+                </td>
+                <td className="num">
+                  <Link to={`/challenges/${c.slug}/leaderboard`} className="text-link">
+                    Leaderboard
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
-    </div>
+    </Page>
   );
 }

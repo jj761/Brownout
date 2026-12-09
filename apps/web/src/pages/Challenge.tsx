@@ -30,6 +30,7 @@ import { EditorShell } from '../components/editor/EditorShell';
 import { Palette } from '../components/editor/Palette';
 import { Message } from '../components/ui/Message';
 import { EditorSkeleton } from '../components/ui/Skeleton';
+import { STATUS_BORDER, StatusIcon } from '../components/ui/status';
 import { Button, cx, SectionTitle } from '../components/ui/ui';
 import { editor, useEditorStore } from '../stores/editorStore';
 import { useRunStore } from '../stores/runStore';
@@ -100,12 +101,14 @@ function Challenge({ slug }: { slug: string }) {
   if (challenge.isError) {
     return isApiError(challenge.error) && challenge.error.status === 404 ? (
       <Message title="Challenge not found">
-        <Link to="/challenges" className="text-amber-400 hover:underline">
-          All challenges
+        <p>There is no challenge at this address. It may have been renamed.</p>
+        <Link to="/challenges" className="text-link">
+          See all challenges
         </Link>
       </Message>
     ) : (
       <Message title="Could not load the challenge">
+        <p>The server did not answer. Check your connection, then try again.</p>
         <Button onClick={() => void challenge.refetch()}>Try again</Button>
       </Message>
     );
@@ -131,30 +134,33 @@ function Brief({ challenge: c }: { challenge: ChallengeDto }) {
   return (
     <section aria-label="Brief" className="space-y-3">
       <div>
-        <Link to="/challenges" className="text-[11px] text-zinc-500 hover:text-amber-300">
+        <Link to="/challenges" className="text-xs text-muted hover:text-ink">
           Challenges
         </Link>
-        <h1 className="text-base font-semibold">{c.title}</h1>
-        <Difficulty level={c.difficulty} />
+        <h1 className="mt-0.5 text-base font-medium">{c.title}</h1>
+        <div className="mt-1">
+          <Difficulty level={c.difficulty} />
+        </div>
       </div>
-      <div className="space-y-2 text-xs leading-relaxed text-zinc-300 [&_code]:font-mono [&_code]:text-amber-200 [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-4 [&_strong]:text-zinc-100 [&_ul]:list-disc [&_ul]:pl-4">
+      <div className="space-y-2 text-[13px] leading-[19px] text-ink [&_code]:rounded-sm [&_code]:bg-surface [&_code]:px-1 [&_code]:font-mono [&_code]:text-[12.5px] [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-4 [&_strong]:text-ink [&_ul]:list-disc [&_ul]:pl-4">
         <Markdown>{c.descriptionMd}</Markdown>
       </div>
       <div>
         <SectionTitle>Goals on every hidden seed</SectionTitle>
         <ul className="space-y-1">
           {goals(c.scenario, c.rules.requireDrainedQueues).map((g) => (
-            <li key={g.name} className="flex text-xs">
-              <span className="text-zinc-400">{checkLabel(g.name)}</span>
-              <span className="ml-auto font-mono text-zinc-200">{checkTarget(g)}</span>
+            <li key={g.name} className="flex text-[13px]">
+              <span className="text-muted">{checkLabel(g.name)}</span>
+              <span className="ml-auto font-medium text-ink tabular-nums">{checkTarget(g)}</span>
             </li>
           ))}
         </ul>
       </div>
       {c.myBest && (
-        <p className="text-xs text-emerald-300">
+        <p className="flex items-center gap-1.5 text-[13px]">
+          <StatusIcon status="ok" className="size-3.5" />
           Your best:{' '}
-          <Link to={`/submissions/${c.myBest.submissionId}`} className="font-mono underline">
+          <Link to={`/submissions/${c.myBest.submissionId}`} className="text-link tabular-nums">
             {money(c.myBest.costPerHour)}
           </Link>
         </p>
@@ -173,14 +179,20 @@ function PracticeVerdict({ rules }: { rules: ChallengeRules }) {
     <div
       data-testid="practice-verdict"
       className={cx(
-        'absolute top-3 left-3 z-10 w-72 rounded-xl border bg-zinc-950/95 p-3 shadow-xl',
-        pass ? 'border-emerald-800' : 'border-red-900',
+        'absolute top-3 left-3 z-10 w-72 rounded-md border bg-raised p-3 shadow-float',
+        STATUS_BORDER[pass ? 'ok' : 'fail'],
       )}
     >
-      <p className={cx('text-sm font-medium', pass ? 'text-emerald-300' : 'text-red-300')}>
+      <p
+        className={cx(
+          'flex items-center gap-1.5 text-sm font-medium',
+          pass ? 'text-ok-ink' : 'text-fail-ink',
+        )}
+      >
+        <StatusIcon status={pass ? 'ok' : 'fail'} />
         {pass ? 'Practice run passed' : 'Practice run missed a goal'}
       </p>
-      <p className="mb-2 text-[11px] text-zinc-500">
+      <p className="mb-2 text-xs text-muted">
         Seed <span className="font-mono">{seed}</span>.{' '}
         {pass ? 'Submit to verify on five hidden seeds.' : 'Adjust the design and run again.'}
       </p>
@@ -221,8 +233,10 @@ function ChallengeActions({ challenge: c }: { challenge: ChallengeDto }) {
       const issues = isApiError(e, 'DESIGN_INVALID')
         ? ((e.details as { issues?: Issue[] } | undefined)?.issues ?? [])
         : [];
-      toast.error(e instanceof Error ? e.message : 'Submitting failed', {
-        description: issues[0]?.message,
+      toast.error(e instanceof Error ? e.message : 'Could not submit the design', {
+        description:
+          issues[0]?.message ??
+          'Your design is still here. Check your connection and submit again.',
       });
     } finally {
       submitting.current = false;
@@ -246,11 +260,8 @@ function ChallengeActions({ challenge: c }: { challenge: ChallengeDto }) {
       <Button variant="ghost" onClick={reset} title="Replace your design with the starter">
         <RotateCcw className="size-4" aria-hidden /> Starter
       </Button>
-      <Link
-        to={`/challenges/${c.slug}/leaderboard`}
-        className="inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-amber-300"
-      >
-        <Trophy className="size-3.5" aria-hidden /> Leaderboard
+      <Link to={`/challenges/${c.slug}/leaderboard`} className="tool-btn tool-btn--quiet">
+        <Trophy className="size-4" aria-hidden /> Leaderboard
       </Link>
     </>
   );

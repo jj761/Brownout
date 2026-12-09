@@ -28,6 +28,8 @@ export interface EditorShellProps {
   /** Extra top-bar actions (Save, Share). */
   actions?: ReactNode;
   onSave?: () => void;
+  /** Read-only views: below 1024px keep the canvas, the run and the results, without the inspector. */
+  compact?: boolean;
 }
 
 export function EditorShell(props: EditorShellProps) {
@@ -45,7 +47,7 @@ function devTraceRate(): number {
   return Number.isFinite(n) && n > 0 ? n : TRACED_ROOTS_PER_SEC;
 }
 
-function EditorInner({ left, canvasExtras, actions, onSave }: EditorShellProps) {
+function EditorInner({ left, canvasExtras, actions, onSave, compact = false }: EditorShellProps) {
   const [ctrl] = useState(() => new SimController(createSimWorker, devTraceRate()));
   const design = useEditorStore((s) => s.design);
   const scenario = useEditorStore((s) => s.scenario);
@@ -96,8 +98,8 @@ function EditorInner({ left, canvasExtras, actions, onSave }: EditorShellProps) 
 
   return (
     <ControllerContext value={ctrl}>
-      <div className="hidden h-full flex-col lg:flex">
-        <TopBar actions={actions} />
+      <div className={compact ? 'flex h-full flex-col' : 'hidden h-full flex-col lg:flex'}>
+        <TopBar actions={actions} compact={compact} />
         <div className="flex min-h-0 flex-1">
           {left && (
             <aside className="w-58 shrink-0 space-y-6 overflow-y-auto border-r border-line bg-bg py-4">
@@ -111,11 +113,19 @@ function EditorInner({ left, canvasExtras, actions, onSave }: EditorShellProps) 
             </div>
             <BottomPanel />
           </div>
-          <Inspector />
+          <div className={compact ? 'contents max-lg:hidden' : 'contents'}>
+            <Inspector />
+          </div>
         </div>
         <ChaosMenu />
       </div>
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center lg:hidden">
+      <div
+        className={
+          compact
+            ? 'hidden'
+            : 'flex h-full flex-col items-center justify-center gap-3 p-8 text-center lg:hidden'
+        }
+      >
         <Monitor className="size-8 text-muted" aria-hidden />
         <p className="max-w-sm text-sm text-muted">
           The editor needs a larger screen (at least 1024 px wide). Open Brownout on a laptop or

@@ -4,7 +4,7 @@ import type { SnapshotDto } from '@brownout/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { GitFork } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { isApiError } from '../api/client';
 import { forkSnapshot, getSnapshot, keys, useMe } from '../api/hooks';
@@ -72,10 +72,20 @@ function Share({ slug }: { slug: string }) {
     }
   };
 
-  if (load.kind === 'missing') return <Message title="This share link does not exist" />;
+  if (load.kind === 'missing') {
+    return (
+      <Message title="This share link does not exist">
+        <p>Check that the whole link was copied. Share links do not expire.</p>
+        <Link to="/play" className="text-link">
+          Open the sandbox
+        </Link>
+      </Message>
+    );
+  }
   if (load.kind === 'failed') {
     return (
       <Message title="Could not load the shared design">
+        <p>The server did not answer. Check your connection, then try again.</p>
         <Button onClick={() => window.location.reload()}>Try again</Button>
       </Message>
     );
@@ -84,6 +94,7 @@ function Share({ slug }: { slug: string }) {
 
   return (
     <EditorShell
+      compact
       actions={
         <>
           <span className="text-xs text-muted" data-testid="shared-by">

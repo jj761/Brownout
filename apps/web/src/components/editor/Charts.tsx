@@ -359,7 +359,7 @@ export function Charts() {
       : undefined,
   );
   return (
-    <div className="flex h-full divide-x divide-line">
+    <div className="flex h-full divide-x divide-line max-lg:overflow-x-auto max-lg:*:min-w-[300px]">
       <Chart
         title="Latency"
         legend={[

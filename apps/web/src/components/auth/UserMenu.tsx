@@ -10,7 +10,7 @@ const item = 'menu-item';
 
 /** On the global bar: a 32px control with a light line on the dark ground. */
 const onBar =
-  'inline-flex h-8 items-center gap-2 rounded-sm border border-white/20 px-3 text-sm font-medium text-header-ink transition-colors duration-150 hover:bg-white/10';
+  'inline-flex h-8 whitespace-nowrap items-center gap-2 rounded-sm border border-white/20 px-3 text-sm font-medium text-header-ink transition-colors duration-150 hover:bg-white/10';
 
 export function UserMenu() {
   const me = useMe();
@@ -37,7 +37,12 @@ export function UserMenu() {
           ) : (
             <UserRound className="size-4 text-header-muted" aria-hidden />
           )}
-          <span data-testid="current-user">{user.username}</span>
+          <span
+            data-testid="current-user"
+            className="max-w-40 truncate whitespace-nowrap max-sm:hidden"
+          >
+            {user.username}
+          </span>
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

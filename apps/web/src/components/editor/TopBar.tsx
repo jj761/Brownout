@@ -34,11 +34,17 @@ function speedLabel(s: SimSpeed): string {
   return s === 'max' ? 'Max' : `${s}×`;
 }
 
-export function TopBar({ actions }: { actions?: ReactNode }) {
+export function TopBar({ actions, compact = false }: { actions?: ReactNode; compact?: boolean }) {
   const title = useEditorStore((s) => s.design.meta.title);
   const readOnly = useEditorStore((s) => s.readOnly);
   return (
-    <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-bg pr-3 pl-2">
+    <div
+      className={
+        compact
+          ? 'flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-line bg-bg py-2 pr-3 pl-2 lg:h-12 lg:py-0'
+          : 'flex h-12 shrink-0 items-center gap-2 border-b border-line bg-bg pr-3 pl-2'
+      }
+    >
       <input
         aria-label="Design title"
         className="h-8 w-56 min-w-0 rounded-sm border border-transparent bg-transparent px-2 text-sm font-medium transition-colors duration-150 outline-none hover:border-line-strong focus-visible:border-action focus-visible:bg-raised"
@@ -51,7 +57,13 @@ export function TopBar({ actions }: { actions?: ReactNode }) {
       />
       <ValidationBadge />
       {actions}
-      <div className="ml-auto flex items-center gap-2">
+      <div
+        className={
+          compact
+            ? 'ml-auto flex items-center gap-2 max-lg:ml-0 max-lg:w-full max-lg:overflow-x-auto'
+            : 'ml-auto flex items-center gap-2'
+        }
+      >
         <ZoneMenu />
         <RunControls />
       </div>

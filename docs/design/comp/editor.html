@@ -1,394 +1,1420 @@
 <!doctype html>
 <html lang="en" class="light">
-<head>
-<meta charset="utf-8">
-<title>Brownout editor comp: Retry Storm mid-failure</title>
-<style>
-@font-face { font-family: "Reddit Sans"; font-weight: 200 900; font-display: swap;
-  src: url("../../../apps/web/node_modules/@fontsource-variable/reddit-sans/files/reddit-sans-latin-wght-normal.woff2") format("woff2"); }
-@font-face { font-family: "JetBrains Mono"; font-weight: 400;
-  src: url("../../../apps/web/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+  <head>
+    <meta charset="utf-8" />
+    <title>Brownout editor comp: Retry Storm mid-failure</title>
+    <style>
+      @font-face {
+        font-family: 'Reddit Sans';
+        font-weight: 200 900;
+        font-display: swap;
+        src: url('../../../apps/web/node_modules/@fontsource-variable/reddit-sans/files/reddit-sans-latin-wght-normal.woff2')
+          format('woff2');
+      }
+      @font-face {
+        font-family: 'JetBrains Mono';
+        font-weight: 400;
+        src: url('../../../apps/web/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2')
+          format('woff2');
+      }
 
-:root {
-  --bg: #eef0f3; --surface: #e2e5ea; --raised: #fafbfc; --ink: #0b0c0e; --muted: #5d6470;
-  --line: color-mix(in oklab, var(--ink) 13%, transparent);
-  --line-strong: color-mix(in oklab, var(--ink) 30%, transparent);
-  --header: #0b0c0e; --header-ink: #eef0f3; --header-muted: #9a9ea6;
-  --action: #1f2de6; --action-ink: #fff;
-  --ok: #007a55; --ok-ink: #006e4c; --warn: #a86b00; --warn-ink: #8a5a00;
-  --fail: #c2410c; --fail-ink: #b93a0a; --neutral: #646b77;
-  --font: "Reddit Sans", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
-  --z: .62;
-}
-html.dark {
-  --bg: #17181a; --surface: #0b0c0e; --raised: #202226; --ink: #eef0f3; --muted: #9a9ea6;
-  --action: #5f86ff; --action-ink: #0b0c0e;
-  --ok: #34c38f; --ok-ink: #34c38f; --warn: #f0b429; --warn-ink: #f0b429; --fail: #ff7849; --fail-ink: #ff7849; --neutral: #9aa0a8;
-}
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
-body { font: 400 14px/20px var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
-button, input, select { font: inherit; color: inherit; }
-.app { display: grid; grid-template-rows: 44px 48px 1fr; height: 100vh; }
+      :root {
+        --bg: #eef0f3;
+        --surface: #e2e5ea;
+        --raised: #fafbfc;
+        --ink: #0b0c0e;
+        --muted: #5d6470;
+        --line: color-mix(in oklab, var(--ink) 13%, transparent);
+        --line-strong: color-mix(in oklab, var(--ink) 30%, transparent);
+        --header: #0b0c0e;
+        --header-ink: #eef0f3;
+        --header-muted: #9a9ea6;
+        --action: #1f2de6;
+        --action-ink: #fff;
+        --ok: #007a55;
+        --ok-ink: #006e4c;
+        --warn: #a86b00;
+        --warn-ink: #8a5a00;
+        --fail: #c2410c;
+        --fail-ink: #b93a0a;
+        --neutral: #646b77;
+        --font: 'Reddit Sans', system-ui, sans-serif;
+        --mono: 'JetBrains Mono', ui-monospace, monospace;
+        --z: 0.62;
+      }
+      html.dark {
+        --bg: #17181a;
+        --surface: #0b0c0e;
+        --raised: #202226;
+        --ink: #eef0f3;
+        --muted: #9a9ea6;
+        --action: #5f86ff;
+        --action-ink: #0b0c0e;
+        --ok: #34c38f;
+        --ok-ink: #34c38f;
+        --warn: #f0b429;
+        --warn-ink: #f0b429;
+        --fail: #ff7849;
+        --fail-ink: #ff7849;
+        --neutral: #9aa0a8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      body {
+        font: 400 14px/20px var(--font);
+        color: var(--ink);
+        background: var(--bg);
+        -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      .app {
+        display: grid;
+        grid-template-rows: 44px 48px 1fr;
+        height: 100vh;
+      }
 
-/* global bar */
-.gbar { background: var(--header); color: var(--header-ink); display: flex; align-items: center; padding: 0 16px; gap: 32px; }
-.brand { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 16px; letter-spacing: -.01em; }
-.mark { width: 18px; height: 18px; display: grid; gap: 2px; }
-.mark i { display: block; height: 4px; background: currentColor; }
-.mark i:nth-child(2) { width: 70%; } .mark i:nth-child(3) { width: 40%; }
-.gnav { display: flex; gap: 24px; font-size: 14px; font-weight: 500; }
-.gnav a { color: var(--header-muted); text-decoration: none; padding: 12px 0; position: relative; }
-.gnav a[aria-current] { color: var(--header-ink); }
-.gnav a[aria-current]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--header-ink); }
-.gright { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.gicon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 4px; color: var(--header-muted); }
-.glogin { height: 32px; padding: 0 12px; border: 1px solid #3a3d42; border-radius: 4px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 500; }
+      /* global bar */
+      .gbar {
+        background: var(--header);
+        color: var(--header-ink);
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        gap: 32px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 500;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+      }
+      .mark {
+        width: 18px;
+        height: 18px;
+        display: grid;
+        gap: 2px;
+      }
+      .mark i {
+        display: block;
+        height: 4px;
+        background: currentColor;
+      }
+      .mark i:nth-child(2) {
+        width: 70%;
+      }
+      .mark i:nth-child(3) {
+        width: 40%;
+      }
+      .gnav {
+        display: flex;
+        gap: 24px;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .gnav a {
+        color: var(--header-muted);
+        text-decoration: none;
+        padding: 12px 0;
+        position: relative;
+      }
+      .gnav a[aria-current] {
+        color: var(--header-ink);
+      }
+      .gnav a[aria-current]::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2px;
+        background: var(--header-ink);
+      }
+      .gright {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .gicon {
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        border-radius: 4px;
+        color: var(--header-muted);
+      }
+      .glogin {
+        height: 32px;
+        padding: 0 12px;
+        border: 1px solid #3a3d42;
+        border-radius: 4px;
+        display: inline-flex;
+        align-items: center;
+        font-size: 14px;
+        font-weight: 500;
+      }
 
-/* toolbar */
-.tbar { display: flex; align-items: center; gap: 8px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--line); background: var(--bg); }
-.title { font-weight: 500; font-size: 14px; padding: 4px 8px; margin-left: -8px; border-radius: 4px; }
-.tb { height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--line-strong); background: var(--raised); border-radius: 4px; font-size: 13px; font-weight: 500; }
-.tb.icon { width: 32px; padding: 0; justify-content: center; }
-.tb.primary { background: var(--action); color: var(--action-ink); border-color: transparent; }
-.tb svg { width: 16px; height: 16px; }
-.sep { width: 1px; height: 24px; background: var(--line); margin: 0 4px; }
-.badge-warn { color: var(--warn-ink); border-color: color-mix(in oklab, var(--warn) 50%, transparent); }
-.clock { display: flex; align-items: baseline; gap: 8px; padding: 0 8px; }
-.clock b { font-weight: 500; font-size: 16px; }
-.clock span { color: var(--muted); font-size: 13px; }
-.state { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
-.seed { height: 32px; display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--raised); }
-.seed input { width: 88px; border: 0; background: none; font: 400 13px var(--mono); padding: 0 8px; }
-.seed button { width: 32px; height: 30px; border: 0; border-left: 1px solid var(--line); background: none; display: grid; place-items: center; }
-select.tb { appearance: none; padding-right: 26px; background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%235d6470' stroke-width='1.5'/%3E%3C/svg%3E") right 8px center / 12px no-repeat; }
+      /* toolbar */
+      .tbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px 0 16px;
+        border-bottom: 1px solid var(--line);
+        background: var(--bg);
+      }
+      .title {
+        font-weight: 500;
+        font-size: 14px;
+        padding: 4px 8px;
+        margin-left: -8px;
+        border-radius: 4px;
+      }
+      .tb {
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 10px;
+        border: 1px solid var(--line-strong);
+        background: var(--raised);
+        border-radius: 4px;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .tb.icon {
+        width: 32px;
+        padding: 0;
+        justify-content: center;
+      }
+      .tb.primary {
+        background: var(--action);
+        color: var(--action-ink);
+        border-color: transparent;
+      }
+      .tb svg {
+        width: 16px;
+        height: 16px;
+      }
+      .sep {
+        width: 1px;
+        height: 24px;
+        background: var(--line);
+        margin: 0 4px;
+      }
+      .badge-warn {
+        color: var(--warn-ink);
+        border-color: color-mix(in oklab, var(--warn) 50%, transparent);
+      }
+      .clock {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 0 8px;
+      }
+      .clock b {
+        font-weight: 500;
+        font-size: 16px;
+      }
+      .clock span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .state {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .seed {
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--line-strong);
+        border-radius: 4px;
+        background: var(--raised);
+      }
+      .seed input {
+        width: 88px;
+        border: 0;
+        background: none;
+        font: 400 13px var(--mono);
+        padding: 0 8px;
+      }
+      .seed button {
+        width: 32px;
+        height: 30px;
+        border: 0;
+        border-left: 1px solid var(--line);
+        background: none;
+        display: grid;
+        place-items: center;
+      }
+      select.tb {
+        appearance: none;
+        padding-right: 26px;
+        background: var(--raised)
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%235d6470' stroke-width='1.5'/%3E%3C/svg%3E")
+          right 8px center / 12px no-repeat;
+      }
 
-.work { display: grid; grid-template-columns: 232px 1fr 288px; min-height: 0; }
-.left, .right { background: var(--bg); overflow: hidden; }
-.left { border-right: 1px solid var(--line); }
-.right { border-left: 1px solid var(--line); }
-.center { display: grid; grid-template-rows: 1fr 232px; min-width: 0; min-height: 0; }
+      .work {
+        display: grid;
+        grid-template-columns: 232px 1fr 288px;
+        min-height: 0;
+      }
+      .left,
+      .right {
+        background: var(--bg);
+        overflow: hidden;
+      }
+      .left {
+        border-right: 1px solid var(--line);
+      }
+      .right {
+        border-left: 1px solid var(--line);
+      }
+      .center {
+        display: grid;
+        grid-template-rows: 1fr 232px;
+        min-width: 0;
+        min-height: 0;
+      }
 
-/* left panel */
-.ph { font-size: 13px; font-weight: 500; color: var(--muted); padding: 16px 16px 8px; }
-.demo { padding: 8px 16px; display: grid; gap: 2px; border-left: 2px solid transparent; }
-.demo b { font-weight: 500; font-size: 14px; }
-.demo span { font-size: 13px; line-height: 18px; color: var(--muted); }
-.demo.on { border-left-color: var(--action); background: color-mix(in oklab, var(--ink) 4%, var(--bg)); }
-.explain { margin: 4px 16px 8px 16px; padding: 12px 0 4px; border-top: 1px solid var(--line); font-size: 13px; line-height: 19px; }
-.explain h3 { font-size: 13px; font-weight: 500; margin: 0 0 4px; }
-.explain p { margin: 0 0 12px; color: color-mix(in oklab, var(--ink) 82%, var(--bg)); }
-.link { color: var(--action); font-weight: 500; text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--action) 35%, transparent); text-underline-offset: 3px; }
+      /* left panel */
+      .ph {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--muted);
+        padding: 16px 16px 8px;
+      }
+      .demo {
+        padding: 8px 16px;
+        display: grid;
+        gap: 2px;
+        border-left: 2px solid transparent;
+      }
+      .demo b {
+        font-weight: 500;
+        font-size: 14px;
+      }
+      .demo span {
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--muted);
+      }
+      .demo.on {
+        border-left-color: var(--action);
+        background: color-mix(in oklab, var(--ink) 4%, var(--bg));
+      }
+      .explain {
+        margin: 4px 16px 8px 16px;
+        padding: 12px 0 4px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        line-height: 19px;
+      }
+      .explain h3 {
+        font-size: 13px;
+        font-weight: 500;
+        margin: 0 0 4px;
+      }
+      .explain p {
+        margin: 0 0 12px;
+        color: color-mix(in oklab, var(--ink) 82%, var(--bg));
+      }
+      .link {
+        color: var(--action);
+        font-weight: 500;
+        text-decoration: underline;
+        text-decoration-color: color-mix(in oklab, var(--action) 35%, transparent);
+        text-underline-offset: 3px;
+      }
 
-/* canvas */
-.canvas { position: relative; background-color: var(--surface); background-image: radial-gradient(color-mix(in oklab, var(--ink) 16%, transparent) 1px, transparent 1.2px); background-size: calc(24px * var(--z)) calc(24px * var(--z)); overflow: hidden; }
-.flow { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-.cstatus { position: absolute; right: 12px; bottom: 10px; font-size: 13px; color: var(--muted); }
-.zoom { position: absolute; left: 12px; bottom: 12px; display: grid; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--raised); }
-.zoom span { width: 32px; height: 32px; display: grid; place-items: center; border-bottom: 1px solid var(--line); }
-.zoom span:last-child { border: 0; }
+      /* canvas */
+      .canvas {
+        position: relative;
+        background-color: var(--surface);
+        background-image: radial-gradient(
+          color-mix(in oklab, var(--ink) 16%, transparent) 1px,
+          transparent 1.2px
+        );
+        background-size: calc(24px * var(--z)) calc(24px * var(--z));
+        overflow: hidden;
+      }
+      .flow {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+      }
+      .cstatus {
+        position: absolute;
+        right: 12px;
+        bottom: 10px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .zoom {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        display: grid;
+        border: 1px solid var(--line-strong);
+        border-radius: 4px;
+        background: var(--raised);
+      }
+      .zoom span {
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        border-bottom: 1px solid var(--line);
+      }
+      .zoom span:last-child {
+        border: 0;
+      }
 
-/* node card */
-.node { position: absolute; width: 184px; background: var(--raised); border: 1px solid var(--ok); border-radius: 6px; padding: 10px 12px 12px; }
-.node.warn { border: 2px solid var(--warn); padding: 9px 11px 11px; }
-.node.fail { border: 2px solid var(--fail); padding: 9px 11px 11px; }
-.node.sel { outline: 2px solid var(--action); outline-offset: 3px; }
-.nh { display: flex; align-items: center; gap: 8px; }
-.tbadge { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--bg); }
-.tbadge svg { width: 14px; height: 14px; }
-.nname { flex: 1; min-width: 0; }
-.nname b { display: block; font-weight: 500; font-size: 15px; line-height: 18px; }
-.nname span { display: block; font-size: 13px; line-height: 16px; color: var(--muted); }
-.health svg { width: 18px; height: 18px; display: block; }
-.reps { display: flex; gap: 4px; margin-top: 10px; }
-.reps svg { width: 12px; height: 12px; }
-.read { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
-.fig b { font-weight: 500; font-size: 22px; line-height: 26px; letter-spacing: -.01em; }
-.fig small { font-size: 13px; color: var(--muted); margin-left: 3px; }
-.fig .lab { display: block; font-size: 13px; line-height: 16px; color: var(--muted); }
-.fig.bad b, .fig.bad small { color: var(--fail-ink); }
-.failrow { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--fail-ink); font-weight: 500; }
-.failrow svg { width: 13px; height: 13px; }
-.meters { display: grid; gap: 6px; margin-top: 10px; }
-.meter { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 8px; font-size: 13px; line-height: 16px; }
-.meter .lab { color: var(--muted); }
-.meter .val { text-align: right; }
-.track { height: 6px; background: color-mix(in oklab, var(--ink) 10%, transparent); position: relative; }
-.fill { position: absolute; inset: 0 auto 0 0; background: var(--ok); }
-.fill.warn { background: var(--warn); }
-.fill.fail { background: var(--fail) repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in oklab, var(--raised) 55%, transparent) 3px 5px); }
-.cbstate { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 8px 4px 6px; border: 1px solid var(--fail); color: var(--fail-ink); font-size: 13px; font-weight: 500; border-radius: 4px; }
-.cbstate svg { width: 14px; height: 14px; }
-.handle { position: absolute; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; background: var(--raised); border: 1.5px solid var(--ink); border-radius: 50%; }
-.handle.in { left: -6px; } .handle.out { right: -6px; background: var(--ink); }
+      /* node card */
+      .node {
+        position: absolute;
+        width: 184px;
+        background: var(--raised);
+        border: 1px solid var(--ok);
+        border-radius: 6px;
+        padding: 10px 12px 12px;
+      }
+      .node.warn {
+        border: 2px solid var(--warn);
+        padding: 9px 11px 11px;
+      }
+      .node.fail {
+        border: 2px solid var(--fail);
+        padding: 9px 11px 11px;
+      }
+      .node.sel {
+        outline: 2px solid var(--action);
+        outline-offset: 3px;
+      }
+      .nh {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .tbadge {
+        width: 24px;
+        height: 24px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line-strong);
+        border-radius: 4px;
+        background: var(--bg);
+      }
+      .tbadge svg {
+        width: 14px;
+        height: 14px;
+      }
+      .nname {
+        flex: 1;
+        min-width: 0;
+      }
+      .nname b {
+        display: block;
+        font-weight: 500;
+        font-size: 15px;
+        line-height: 18px;
+      }
+      .nname span {
+        display: block;
+        font-size: 13px;
+        line-height: 16px;
+        color: var(--muted);
+      }
+      .health svg {
+        width: 18px;
+        height: 18px;
+        display: block;
+      }
+      .reps {
+        display: flex;
+        gap: 4px;
+        margin-top: 10px;
+      }
+      .reps svg {
+        width: 12px;
+        height: 12px;
+      }
+      .read {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+      }
+      .fig b {
+        font-weight: 500;
+        font-size: 22px;
+        line-height: 26px;
+        letter-spacing: -0.01em;
+      }
+      .fig small {
+        font-size: 13px;
+        color: var(--muted);
+        margin-left: 3px;
+      }
+      .fig .lab {
+        display: block;
+        font-size: 13px;
+        line-height: 16px;
+        color: var(--muted);
+      }
+      .fig.bad b,
+      .fig.bad small {
+        color: var(--fail-ink);
+      }
+      .failrow {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 6px;
+        font-size: 13px;
+        color: var(--fail-ink);
+        font-weight: 500;
+      }
+      .failrow svg {
+        width: 13px;
+        height: 13px;
+      }
+      .meters {
+        display: grid;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .meter {
+        display: grid;
+        grid-template-columns: 36px 1fr auto;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        line-height: 16px;
+      }
+      .meter .lab {
+        color: var(--muted);
+      }
+      .meter .val {
+        text-align: right;
+      }
+      .track {
+        height: 6px;
+        background: color-mix(in oklab, var(--ink) 10%, transparent);
+        position: relative;
+      }
+      .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: var(--ok);
+      }
+      .fill.warn {
+        background: var(--warn);
+      }
+      .fill.fail {
+        background: var(--fail)
+          repeating-linear-gradient(
+            135deg,
+            transparent 0 3px,
+            color-mix(in oklab, var(--raised) 55%, transparent) 3px 5px
+          );
+      }
+      .cbstate {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 10px;
+        padding: 4px 8px 4px 6px;
+        border: 1px solid var(--fail);
+        color: var(--fail-ink);
+        font-size: 13px;
+        font-weight: 500;
+        border-radius: 4px;
+      }
+      .cbstate svg {
+        width: 14px;
+        height: 14px;
+      }
+      .handle {
+        position: absolute;
+        top: 50%;
+        width: 9px;
+        height: 9px;
+        margin-top: -4.5px;
+        background: var(--raised);
+        border: 1.5px solid var(--ink);
+        border-radius: 50%;
+      }
+      .handle.in {
+        left: -6px;
+      }
+      .handle.out {
+        right: -6px;
+        background: var(--ink);
+      }
 
-/* bottom panel */
-.bottom { border-top: 1px solid var(--line); background: var(--bg); display: grid; grid-template-rows: 40px 1fr; min-height: 0; }
-.tabs { display: flex; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--line); align-items: stretch; }
-.tab { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--muted); position: relative; }
-.tab.on { color: var(--ink); }
-.tab.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); }
-.tab .n { font-size: 13px; padding: 0 5px; border-radius: 3px; background: color-mix(in oklab, var(--ink) 9%, transparent); color: var(--ink); }
-.charts { display: grid; grid-template-columns: 1fr 1.25fr 1fr; min-height: 0; }
-.chart { padding: 10px 16px 8px; border-left: 1px solid var(--line); display: grid; grid-template-rows: auto 1fr; min-width: 0; }
-.chart:first-child { border-left: 0; }
-.chead { display: flex; align-items: baseline; gap: 12px; font-size: 13px; white-space: nowrap; overflow: hidden; }
-.chead b { font-weight: 500; font-size: 14px; }
-.chead .k { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
-.chead .k i { width: 10px; height: 10px; display: inline-block; }
-.chead .ro { margin-left: auto; font-weight: 500; }
-.chart svg { width: 100%; height: 100%; overflow: visible; }
-.chart text { font: 400 13px var(--font); fill: var(--muted); font-variant-numeric: tabular-nums; }
+      /* bottom panel */
+      .bottom {
+        border-top: 1px solid var(--line);
+        background: var(--bg);
+        display: grid;
+        grid-template-rows: 40px 1fr;
+        min-height: 0;
+      }
+      .tabs {
+        display: flex;
+        gap: 20px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--line);
+        align-items: stretch;
+      }
+      .tab {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--muted);
+        position: relative;
+      }
+      .tab.on {
+        color: var(--ink);
+      }
+      .tab.on::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -1px;
+        height: 2px;
+        background: var(--ink);
+      }
+      .tab .n {
+        font-size: 13px;
+        padding: 0 5px;
+        border-radius: 3px;
+        background: color-mix(in oklab, var(--ink) 9%, transparent);
+        color: var(--ink);
+      }
+      .charts {
+        display: grid;
+        grid-template-columns: 1fr 1.25fr 1fr;
+        min-height: 0;
+      }
+      .chart {
+        padding: 10px 16px 8px;
+        border-left: 1px solid var(--line);
+        display: grid;
+        grid-template-rows: auto 1fr;
+        min-width: 0;
+      }
+      .chart:first-child {
+        border-left: 0;
+      }
+      .chead {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        font-size: 13px;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .chead b {
+        font-weight: 500;
+        font-size: 14px;
+      }
+      .chead .k {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--muted);
+      }
+      .chead .k i {
+        width: 10px;
+        height: 10px;
+        display: inline-block;
+      }
+      .chead .ro {
+        margin-left: auto;
+        font-weight: 500;
+      }
+      .chart svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .chart text {
+        font: 400 13px var(--font);
+        fill: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
 
-/* inspector */
-.ih { padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
-.ih .kind { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-.ih h2 { font-size: 16px; line-height: 24px; font-weight: 500; margin: 2px 0 0; }
-.group { padding: 12px 16px 4px; }
-.group h3 { font-size: 14px; font-weight: 500; margin: 0 0 12px; }
-.field { margin-bottom: 12px; }
-.field label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px; }
-.inp { height: 32px; display: flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--raised); padding: 0 8px; font-size: 14px; }
-.inp .u { margin-left: auto; color: var(--muted); font-size: 13px; }
-.help { font-size: 13px; line-height: 18px; color: var(--muted); margin-top: 4px; }
-.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.switch { display: flex; align-items: center; justify-content: space-between; height: 32px; font-size: 13px; font-weight: 500; }
-.sw { width: 32px; height: 18px; border-radius: 9px; background: color-mix(in oklab, var(--ink) 22%, transparent); position: relative; }
-.sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--raised); }
-.chaos { margin: 4px 16px 0; padding-top: 12px; border-top: 1px solid var(--line); }
-.chaos h3 { font-size: 14px; font-weight: 500; margin: 0 0 8px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-</style>
-</head>
-<body>
-<svg width="0" height="0" style="position:absolute">
-  <defs>
-    <symbol id="i-ok" viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" fill="var(--ok)"/><path d="M5.2 9.2 7.8 11.8 12.8 6.4" fill="none" stroke="var(--raised)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="i-warn" viewBox="0 0 18 18"><path d="M9 1.5 17 16H1Z" fill="var(--warn)"/><path d="M9 6.5v4.2" stroke="var(--raised)" stroke-width="1.9" stroke-linecap="round"/><circle cx="9" cy="13.2" r="1.1" fill="var(--raised)"/></symbol>
-    <symbol id="i-fail" viewBox="0 0 18 18"><path d="M5.7 1h6.6L17 5.7v6.6L12.3 17H5.7L1 12.3V5.7Z" fill="var(--fail)"/><path d="M6.2 6.2l5.6 5.6M11.8 6.2l-5.6 5.6" stroke="var(--raised)" stroke-width="1.9" stroke-linecap="round"/></symbol>
-    <symbol id="r-up" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" fill="var(--ok)"/></symbol>
-    <symbol id="r-busy" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" fill="var(--warn)"/><rect x="4" y="4" width="4" height="4" fill="var(--raised)"/></symbol>
-    <symbol id="r-slow" viewBox="0 0 12 12"><rect x="1.75" y="1.75" width="8.5" height="8.5" fill="none" stroke="var(--warn)" stroke-width="1.5"/><rect x="1" y="1" width="5" height="10" fill="var(--warn)"/></symbol>
-    <symbol id="r-hung" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" fill="var(--fail)"/><rect x="3.6" y="3.3" width="1.6" height="5.4" fill="var(--raised)"/><rect x="6.8" y="3.3" width="1.6" height="5.4" fill="var(--raised)"/></symbol>
-    <symbol id="r-down" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="var(--fail)" stroke-width="2.2"/></symbol>
-    <symbol id="r-idle" viewBox="0 0 12 12"><rect x="1.75" y="1.75" width="8.5" height="8.5" fill="none" stroke="var(--neutral)" stroke-width="1.5"/></symbol>
-    <symbol id="t-users" viewBox="0 0 16 16"><circle cx="6" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 13.5c.6-2.6 2.3-3.8 4.5-3.8s3.9 1.2 4.5 3.8M10.5 2.6a2.6 2.6 0 0 1 0 5M12.2 9.9c1.2.5 2 1.6 2.3 3.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
-    <symbol id="t-lb" viewBox="0 0 16 16"><path d="M2 8h4M6 8l3-4.5h5M6 8l3 4.5h5M6 8h8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="t-svc" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2" y="9" width="12" height="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 4.75h1M4.5 11.25h1" stroke="currentColor" stroke-width="1.4"/></symbol>
-    <symbol id="t-db" viewBox="0 0 16 16"><ellipse cx="8" cy="3.8" rx="5.5" ry="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 3.8v8.4c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V3.8M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
-    <symbol id="t-cb" viewBox="0 0 16 16"><path d="M1.5 8h3.5M11 8h3.5M5 8l5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="5" cy="8" r="1.3" fill="currentColor"/><circle cx="11" cy="8" r="1.3" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
-    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="context-stroke"/></marker>
-    <pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--fail)"/><rect width="2" height="6" fill="var(--raised)" opacity=".45"/></pattern>
-  </defs>
-</svg>
+      /* inspector */
+      .ih {
+        padding: 16px 16px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      .ih .kind {
+        font-size: 13px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .ih h2 {
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 500;
+        margin: 2px 0 0;
+      }
+      .group {
+        padding: 12px 16px 4px;
+      }
+      .group h3 {
+        font-size: 14px;
+        font-weight: 500;
+        margin: 0 0 12px;
+      }
+      .field {
+        margin-bottom: 12px;
+      }
+      .field label {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 4px;
+      }
+      .inp {
+        height: 32px;
+        display: flex;
+        align-items: center;
+        border: 1px solid var(--line-strong);
+        border-radius: 4px;
+        background: var(--raised);
+        padding: 0 8px;
+        font-size: 14px;
+      }
+      .inp .u {
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .help {
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .row2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .switch {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 32px;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .sw {
+        width: 32px;
+        height: 18px;
+        border-radius: 9px;
+        background: color-mix(in oklab, var(--ink) 22%, transparent);
+        position: relative;
+      }
+      .sw::after {
+        content: '';
+        position: absolute;
+        left: 2px;
+        top: 2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--raised);
+      }
+      .chaos {
+        margin: 4px 16px 0;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      .chaos h3 {
+        font-size: 14px;
+        font-weight: 500;
+        margin: 0 0 8px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute">
+      <defs>
+        <symbol id="i-ok" viewBox="0 0 18 18">
+          <circle cx="9" cy="9" r="8" fill="var(--ok)" />
+          <path
+            d="M5.2 9.2 7.8 11.8 12.8 6.4"
+            fill="none"
+            stroke="var(--raised)"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </symbol>
+        <symbol id="i-warn" viewBox="0 0 18 18">
+          <path d="M9 1.5 17 16H1Z" fill="var(--warn)" />
+          <path d="M9 6.5v4.2" stroke="var(--raised)" stroke-width="1.9" stroke-linecap="round" />
+          <circle cx="9" cy="13.2" r="1.1" fill="var(--raised)" />
+        </symbol>
+        <symbol id="i-fail" viewBox="0 0 18 18">
+          <path d="M5.7 1h6.6L17 5.7v6.6L12.3 17H5.7L1 12.3V5.7Z" fill="var(--fail)" />
+          <path
+            d="M6.2 6.2l5.6 5.6M11.8 6.2l-5.6 5.6"
+            stroke="var(--raised)"
+            stroke-width="1.9"
+            stroke-linecap="round"
+          />
+        </symbol>
+        <symbol id="r-up" viewBox="0 0 12 12">
+          <rect x="1" y="1" width="10" height="10" fill="var(--ok)" />
+        </symbol>
+        <symbol id="r-busy" viewBox="0 0 12 12">
+          <rect x="1" y="1" width="10" height="10" fill="var(--warn)" />
+          <rect x="4" y="4" width="4" height="4" fill="var(--raised)" />
+        </symbol>
+        <symbol id="r-slow" viewBox="0 0 12 12">
+          <rect
+            x="1.75"
+            y="1.75"
+            width="8.5"
+            height="8.5"
+            fill="none"
+            stroke="var(--warn)"
+            stroke-width="1.5"
+          />
+          <rect x="1" y="1" width="5" height="10" fill="var(--warn)" />
+        </symbol>
+        <symbol id="r-hung" viewBox="0 0 12 12">
+          <rect x="1" y="1" width="10" height="10" fill="var(--fail)" />
+          <rect x="3.6" y="3.3" width="1.6" height="5.4" fill="var(--raised)" />
+          <rect x="6.8" y="3.3" width="1.6" height="5.4" fill="var(--raised)" />
+        </symbol>
+        <symbol id="r-down" viewBox="0 0 12 12">
+          <path d="M2 2l8 8M10 2l-8 8" stroke="var(--fail)" stroke-width="2.2" />
+        </symbol>
+        <symbol id="r-idle" viewBox="0 0 12 12">
+          <rect
+            x="1.75"
+            y="1.75"
+            width="8.5"
+            height="8.5"
+            fill="none"
+            stroke="var(--neutral)"
+            stroke-width="1.5"
+          />
+        </symbol>
+        <symbol id="t-users" viewBox="0 0 16 16">
+          <circle cx="6" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4" />
+          <path
+            d="M1.5 13.5c.6-2.6 2.3-3.8 4.5-3.8s3.9 1.2 4.5 3.8M10.5 2.6a2.6 2.6 0 0 1 0 5M12.2 9.9c1.2.5 2 1.6 2.3 3.6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+          />
+        </symbol>
+        <symbol id="t-lb" viewBox="0 0 16 16">
+          <path
+            d="M2 8h4M6 8l3-4.5h5M6 8l3 4.5h5M6 8h8"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </symbol>
+        <symbol id="t-svc" viewBox="0 0 16 16">
+          <rect
+            x="2"
+            y="2.5"
+            width="12"
+            height="4.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+          />
+          <rect
+            x="2"
+            y="9"
+            width="12"
+            height="4.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+          />
+          <path d="M4.5 4.75h1M4.5 11.25h1" stroke="currentColor" stroke-width="1.4" />
+        </symbol>
+        <symbol id="t-db" viewBox="0 0 16 16">
+          <ellipse
+            cx="8"
+            cy="3.8"
+            rx="5.5"
+            ry="2"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+          />
+          <path
+            d="M2.5 3.8v8.4c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2V3.8M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+          />
+        </symbol>
+        <symbol id="t-cb" viewBox="0 0 16 16">
+          <path
+            d="M1.5 8h3.5M11 8h3.5M5 8l5-3.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+          />
+          <circle cx="5" cy="8" r="1.3" fill="currentColor" />
+          <circle cx="11" cy="8" r="1.3" fill="none" stroke="currentColor" stroke-width="1.3" />
+        </symbol>
+        <marker
+          id="arr"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="12"
+          markerHeight="12"
+          markerUnits="userSpaceOnUse"
+          orient="auto-start-reverse"
+        >
+          <path d="M0 0 10 5 0 10Z" fill="context-stroke" />
+        </marker>
+        <pattern
+          id="hatch"
+          patternUnits="userSpaceOnUse"
+          width="6"
+          height="6"
+          patternTransform="rotate(45)"
+        >
+          <rect width="6" height="6" fill="var(--fail)" />
+          <rect width="2" height="6" fill="var(--raised)" opacity=".45" />
+        </pattern>
+      </defs>
+    </svg>
 
-<div class="app">
-  <header class="gbar">
-    <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Brownout</div>
-    <nav class="gnav"><a aria-current="page">Play</a><a>Challenges</a><a>My designs</a></nav>
-    <div class="gright">
-      <span class="gicon"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="4" width="15" height="10" rx="1.5"/><path d="M4.5 7h1M8.5 7h1M12.5 7h1M5 11h8"/></svg></span>
-      <span class="gicon"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M14.5 10.6A6 6 0 0 1 7.4 3.5a6 6 0 1 0 7.1 7.1Z"/></svg></span>
-      <span class="glogin">Log in</span>
-    </div>
-  </header>
+    <div class="app">
+      <header class="gbar">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Brownout
+        </div>
+        <nav class="gnav"><a aria-current="page">Play</a><a>Challenges</a><a>My designs</a></nav>
+        <div class="gright">
+          <span class="gicon"
+            ><svg
+              width="18"
+              height="18"
+              viewBox="0 0 18 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+            >
+              <rect x="1.5" y="4" width="15" height="10" rx="1.5" />
+              <path d="M4.5 7h1M8.5 7h1M12.5 7h1M5 11h8" /></svg
+          ></span>
+          <span class="gicon"
+            ><svg
+              width="18"
+              height="18"
+              viewBox="0 0 18 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+            >
+              <path d="M14.5 10.6A6 6 0 0 1 7.4 3.5a6 6 0 1 0 7.1 7.1Z" /></svg
+          ></span>
+          <span class="glogin">Log in</span>
+        </div>
+      </header>
 
-  <div class="tbar">
-    <span class="title">Retry Storm</span>
-    <span class="tb badge-warn"><svg viewBox="0 0 18 18"><use href="#i-warn"/></svg>1 warning</span>
-    <span class="tb">Save</span>
-    <span class="tb">Share</span>
-    <div style="margin-left:auto; display:flex; align-items:center; gap:8px">
-      <span class="tb">Zone outage</span>
-      <span class="sep"></span>
-      <div class="clock"><b>0:24.6</b><span>/ 1:30.0</span><span class="state">playing</span></div>
-      <span class="tb icon primary" aria-label="Pause"><svg viewBox="0 0 16 16"><rect x="4" y="3" width="2.6" height="10" fill="currentColor"/><rect x="9.4" y="3" width="2.6" height="10" fill="currentColor"/></svg></span>
-      <span class="tb icon" aria-label="Step"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 3.5v9l6-4.5Z" fill="currentColor"/><path d="M12.5 3.5v9"/></svg></span>
-      <select class="tb" aria-label="Speed"><option>2×</option></select>
-      <span class="tb icon" aria-label="Reset"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v3h3"/></svg></span>
-      <span class="seed"><input value="storm" aria-label="Seed"><button aria-label="Random seed"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><circle cx="5.7" cy="5.7" r=".9" fill="currentColor"/><circle cx="10.3" cy="10.3" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/></svg></button></span>
-    </div>
-  </div>
-
-  <div class="work">
-    <aside class="left">
-      <div class="ph">Demos</div>
-      <div class="demo"><b>The Hockey Stick</b><span>Latency stays flat, then explodes as utilization nears 100%.</span></div>
-      <div class="demo on"><b>Retry Storm</b><span>A 10-second database slowdown that the system never recovers from.</span></div>
-      <div class="explain">
-        <h3>What to watch</h3>
-        <p>The database slows 4× at 20 s. Calls pass the client’s 1 s timeout, and immediate retries nearly triple the load on the API.</p>
-        <h3>How to fix it</h3>
-        <p>Backoff with jitter, deadline propagation and a circuit breaker in front of the database.</p>
-        <a class="link">Load the fixed variant</a>
-      </div>
-      <div class="demo"><b>Thundering Herd</b><span>A two-second cache restart sends every read to a small database.</span></div>
-      <div class="demo"><b>Gray Failure</b><span>One replica turns 10× slower but still passes every health check.</span></div>
-      <div class="demo"><b>Queue to the Rescue</b><span>A 10× write spike against a database that sustains 1,500 writes/s.</span></div>
-      <div class="ph" style="padding-top:20px">Components</div>
-    </aside>
-
-    <section class="center">
-      <div class="canvas" id="canvas">
-        <div class="flow" id="flow"></div>
-        <div class="zoom" aria-hidden="true"><span>+</span><span>−</span><span>⤢</span></div>
-        <div class="cstatus">60 fps · 1,840 dots</div>
-      </div>
-      <div class="bottom">
-        <div class="tabs"><span class="tab on">Charts</span><span class="tab">Event log <span class="n">14</span></span><span class="tab">Results</span></div>
-        <div class="charts">
-          <div class="chart"><div class="chead"><b>Latency</b><span class="k"><i style="background:var(--muted)"></i>p50</span><span class="k"><i style="background:var(--action)"></i>p99</span><span class="ro">p99 1.41 s</span></div><svg id="c1"></svg></div>
-          <div class="chart"><div class="chead"><b>Throughput</b><span class="k"><i style="background:var(--ok)"></i>ok</span><span class="k"><i style="background:var(--warn)"></i>timeout</span><span class="k"><i style="background:url(#)  var(--fail)"></i>failed</span><span class="ro">38% ok</span></div><svg id="c2"></svg></div>
-          <div class="chart"><div class="chead"><b>API</b><span class="k"><i style="background:var(--ink)"></i>util</span><span class="k"><i style="background:var(--action)"></i>queue</span><span class="ro">97% · 412</span></div><svg id="c3"></svg></div>
+      <div class="tbar">
+        <span class="title">Retry Storm</span>
+        <span class="tb badge-warn"
+          ><svg viewBox="0 0 18 18"><use href="#i-warn" /></svg>1 warning</span
+        >
+        <span class="tb">Save</span>
+        <span class="tb">Share</span>
+        <div style="margin-left: auto; display: flex; align-items: center; gap: 8px">
+          <span class="tb">Zone outage</span>
+          <span class="sep"></span>
+          <div class="clock">
+            <b>0:24.6</b><span>/ 1:30.0</span><span class="state">playing</span>
+          </div>
+          <span class="tb icon primary" aria-label="Pause"
+            ><svg viewBox="0 0 16 16">
+              <rect x="4" y="3" width="2.6" height="10" fill="currentColor" />
+              <rect x="9.4" y="3" width="2.6" height="10" fill="currentColor" /></svg
+          ></span>
+          <span class="tb icon" aria-label="Step"
+            ><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+              <path d="M4 3.5v9l6-4.5Z" fill="currentColor" />
+              <path d="M12.5 3.5v9" /></svg
+          ></span>
+          <select class="tb" aria-label="Speed">
+            <option>2×</option>
+          </select>
+          <span class="tb icon" aria-label="Reset"
+            ><svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+            >
+              <path d="M3 8a5 5 0 1 0 1.5-3.6M3 2.5v3h3" /></svg
+          ></span>
+          <span class="seed"
+            ><input value="storm" aria-label="Seed" /><button aria-label="Random seed">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+              >
+                <rect x="2.5" y="2.5" width="11" height="11" rx="2" />
+                <circle cx="5.7" cy="5.7" r=".9" fill="currentColor" />
+                <circle cx="10.3" cy="10.3" r=".9" fill="currentColor" />
+                <circle cx="8" cy="8" r=".9" fill="currentColor" />
+              </svg></button
+          ></span>
         </div>
       </div>
-    </section>
 
-    <aside class="right">
-      <div class="ih">
-        <div class="kind"><svg width="14" height="14"><use href="#t-svc"/></svg>Service</div>
-        <h2>API</h2>
-      </div>
-      <div class="group">
-        <h3>Capacity</h3>
-        <div class="row2">
-          <div class="field"><label>Replicas</label><div class="inp">2</div></div>
-          <div class="field"><label>Workers</label><div class="inp">8<span class="u">each</span></div></div>
-        </div>
-        <div class="field"><label>Queue capacity</label><div class="inp">200<span class="u">requests</span></div><div class="help">Requests that wait for a worker; beyond it they are rejected.</div></div>
-        <div class="field"><label>Service time</label><div class="inp">lognormal · median 10<span class="u">ms</span></div></div>
-        <div class="field"><label>Concurrency</label><div class="inp">Blocking (thread per request)</div></div>
-        <div class="switch">Deadline propagation <span class="sw"></span></div>
-      </div>
-      <div class="chaos">
-        <h3>Inject a fault</h3>
-        <div class="chips"><span class="tb">Crash replica</span><span class="tb">Hang</span><span class="tb">Slow ×5</span><span class="tb">Error 20%</span></div>
-      </div>
-    </aside>
-  </div>
-</div>
+      <div class="work">
+        <aside class="left">
+          <div class="ph">Demos</div>
+          <div class="demo">
+            <b>The Hockey Stick</b
+            ><span>Latency stays flat, then explodes as utilization nears 100%.</span>
+          </div>
+          <div class="demo on">
+            <b>Retry Storm</b
+            ><span>A 10-second database slowdown that the system never recovers from.</span>
+          </div>
+          <div class="explain">
+            <h3>What to watch</h3>
+            <p>
+              The database slows 4× at 20 s. Calls pass the client’s 1 s timeout, and immediate
+              retries nearly triple the load on the API.
+            </p>
+            <h3>How to fix it</h3>
+            <p>
+              Backoff with jitter, deadline propagation and a circuit breaker in front of the
+              database.
+            </p>
+            <a class="link">Load the fixed variant</a>
+          </div>
+          <div class="demo">
+            <b>Thundering Herd</b
+            ><span>A two-second cache restart sends every read to a small database.</span>
+          </div>
+          <div class="demo">
+            <b>Gray Failure</b
+            ><span>One replica turns 10× slower but still passes every health check.</span>
+          </div>
+          <div class="demo">
+            <b>Queue to the Rescue</b
+            ><span>A 10× write spike against a database that sustains 1,500 writes/s.</span>
+          </div>
+          <div class="ph" style="padding-top: 20px">Components</div>
+        </aside>
 
-<script>
-// Nodes at their preset positions (fixed Retry Storm), drawn at the zoom fit-to-view gives.
-const NODES = [
-  { id: 'client', x: 80, y: 200, cls: 'ok', type: 't-users', name: 'Users', sub: 'Client',
-    body: `<div class="read"><div class="fig"><span class="lab">sending</span><b>2.4k</b><small>req/s</small></div><div class="fig bad"><span class="lab">failing</span><b>1.5k</b><small>/s</small></div></div>` },
-  { id: 'lb', x: 320, y: 200, cls: 'ok', type: 't-lb', name: 'Load balancer', sub: 'Round robin',
-    reps: ['up','up'],
-    body: `<div class="read"><div class="fig"><span class="lab">calls</span><b>6.7k</b><small>req/s</small></div><div class="fig"><span class="lab">healthy</span><b>2</b><small>of 2</small></div></div>` },
-  { id: 'api', x: 560, y: 200, cls: 'fail sel', type: 't-svc', name: 'API', sub: 'Service',
-    reps: ['busy','busy'], health: 'fail',
-    body: `<div class="read"><div class="fig"><span class="lab">calls</span><b>6.7k</b><small>req/s</small></div><div class="fig bad"><span class="lab">p99</span><b>1.41</b><small>s</small></div></div>
+        <section class="center">
+          <div class="canvas" id="canvas">
+            <div class="flow" id="flow"></div>
+            <div class="zoom" aria-hidden="true"><span>+</span><span>−</span><span>⤢</span></div>
+            <div class="cstatus">60 fps · 1,840 dots</div>
+          </div>
+          <div class="bottom">
+            <div class="tabs">
+              <span class="tab on">Charts</span
+              ><span class="tab">Event log <span class="n">14</span></span
+              ><span class="tab">Results</span>
+            </div>
+            <div class="charts">
+              <div class="chart">
+                <div class="chead">
+                  <b>Latency</b><span class="k"><i style="background: var(--muted)"></i>p50</span
+                  ><span class="k"><i style="background: var(--action)"></i>p99</span
+                  ><span class="ro">p99 1.41 s</span>
+                </div>
+                <svg id="c1"></svg>
+              </div>
+              <div class="chart">
+                <div class="chead">
+                  <b>Throughput</b><span class="k"><i style="background: var(--ok)"></i>ok</span
+                  ><span class="k"><i style="background: var(--warn)"></i>timeout</span
+                  ><span class="k"><i style="background: url(#) var(--fail)"></i>failed</span
+                  ><span class="ro">38% ok</span>
+                </div>
+                <svg id="c2"></svg>
+              </div>
+              <div class="chart">
+                <div class="chead">
+                  <b>API</b><span class="k"><i style="background: var(--ink)"></i>util</span
+                  ><span class="k"><i style="background: var(--action)"></i>queue</span
+                  ><span class="ro">97% · 412</span>
+                </div>
+                <svg id="c3"></svg>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="right">
+          <div class="ih">
+            <div class="kind">
+              <svg width="14" height="14"><use href="#t-svc" /></svg>Service
+            </div>
+            <h2>API</h2>
+          </div>
+          <div class="group">
+            <h3>Capacity</h3>
+            <div class="row2">
+              <div class="field">
+                <label>Replicas</label>
+                <div class="inp">2</div>
+              </div>
+              <div class="field">
+                <label>Workers</label>
+                <div class="inp">8<span class="u">each</span></div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Queue capacity</label>
+              <div class="inp">200<span class="u">requests</span></div>
+              <div class="help">Requests that wait for a worker; beyond it they are rejected.</div>
+            </div>
+            <div class="field">
+              <label>Service time</label>
+              <div class="inp">lognormal · median 10<span class="u">ms</span></div>
+            </div>
+            <div class="field">
+              <label>Concurrency</label>
+              <div class="inp">Blocking (thread per request)</div>
+            </div>
+            <div class="switch">Deadline propagation <span class="sw"></span></div>
+          </div>
+          <div class="chaos">
+            <h3>Inject a fault</h3>
+            <div class="chips">
+              <span class="tb">Crash replica</span><span class="tb">Hang</span
+              ><span class="tb">Slow ×5</span><span class="tb">Error 20%</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <script>
+      // Nodes at their preset positions (fixed Retry Storm), drawn at the zoom fit-to-view gives.
+      const NODES = [
+        {
+          id: 'client',
+          x: 80,
+          y: 200,
+          cls: 'ok',
+          type: 't-users',
+          name: 'Users',
+          sub: 'Client',
+          body: `<div class="read"><div class="fig"><span class="lab">sending</span><b>2.4k</b><small>req/s</small></div><div class="fig bad"><span class="lab">failing</span><b>1.5k</b><small>/s</small></div></div>`,
+        },
+        {
+          id: 'lb',
+          x: 320,
+          y: 200,
+          cls: 'ok',
+          type: 't-lb',
+          name: 'Load balancer',
+          sub: 'Round robin',
+          reps: ['up', 'up'],
+          body: `<div class="read"><div class="fig"><span class="lab">calls</span><b>6.7k</b><small>req/s</small></div><div class="fig"><span class="lab">healthy</span><b>2</b><small>of 2</small></div></div>`,
+        },
+        {
+          id: 'api',
+          x: 560,
+          y: 200,
+          cls: 'fail sel',
+          type: 't-svc',
+          name: 'API',
+          sub: 'Service',
+          reps: ['busy', 'busy'],
+          health: 'fail',
+          body: `<div class="read"><div class="fig"><span class="lab">calls</span><b>6.7k</b><small>req/s</small></div><div class="fig bad"><span class="lab">p99</span><b>1.41</b><small>s</small></div></div>
       <div class="failrow"><svg><use href="#i-fail"/></svg>3.8k failing per second</div>
       <div class="meters"><div class="meter"><span class="lab">util</span><span class="track"><span class="fill fail" style="width:97%"></span></span><span class="val">97%</span></div>
-      <div class="meter"><span class="lab">queue</span><span class="track"><span class="fill fail" style="width:88%"></span></span><span class="val">352/400</span></div></div>` },
-  { id: 'breaker', x: 800, y: 330, cls: 'fail', type: 't-cb', name: 'Breaker', sub: 'Circuit breaker',
-    health: 'fail',
-    body: `<div class="cbstate"><svg><use href="#i-fail"/></svg>Open · failing fast</div>
-      <div class="read"><div class="fig"><span class="lab">calls</span><b>2.9k</b><small>req/s</small></div><div class="fig bad"><span class="lab">rejected</span><b>2.1k</b><small>/s</small></div></div>` },
-  { id: 'db', x: 1040, y: 200, cls: 'warn', type: 't-db', name: 'Database', sub: 'Primary · slow ×4',
-    reps: ['slow'], health: 'warn',
-    body: `<div class="read"><div class="fig"><span class="lab">calls</span><b>820</b><small>req/s</small></div><div class="fig"><span class="lab">p99</span><b>118</b><small>ms</small></div></div>
+      <div class="meter"><span class="lab">queue</span><span class="track"><span class="fill fail" style="width:88%"></span></span><span class="val">352/400</span></div></div>`,
+        },
+        {
+          id: 'breaker',
+          x: 800,
+          y: 330,
+          cls: 'fail',
+          type: 't-cb',
+          name: 'Breaker',
+          sub: 'Circuit breaker',
+          health: 'fail',
+          body: `<div class="cbstate"><svg><use href="#i-fail"/></svg>Open · failing fast</div>
+      <div class="read"><div class="fig"><span class="lab">calls</span><b>2.9k</b><small>req/s</small></div><div class="fig bad"><span class="lab">rejected</span><b>2.1k</b><small>/s</small></div></div>`,
+        },
+        {
+          id: 'db',
+          x: 1040,
+          y: 200,
+          cls: 'warn',
+          type: 't-db',
+          name: 'Database',
+          sub: 'Primary · slow ×4',
+          reps: ['slow'],
+          health: 'warn',
+          body: `<div class="read"><div class="fig"><span class="lab">calls</span><b>820</b><small>req/s</small></div><div class="fig"><span class="lab">p99</span><b>118</b><small>ms</small></div></div>
       <div class="meters"><div class="meter"><span class="lab">util</span><span class="track"><span class="fill warn" style="width:78%"></span></span><span class="val">78%</span></div>
-      <div class="meter"><span class="lab">queue</span><span class="track"><span class="fill warn" style="width:64%"></span></span><span class="val">64/100</span></div></div>` },
-];
-const EDGES = [
-  { from: 'client', to: 'lb', w: 4.4, fail: .62 },
-  { from: 'lb', to: 'api', w: 4.8, fail: .57 },
-  { from: 'api', to: 'breaker', w: 4.4, fail: .72 },
-  { from: 'breaker', to: 'db', w: 3.0, fail: .05 },
-];
-const flow = document.getElementById('flow');
-let html = '';
-for (const n of NODES) {
-  const health = n.health ?? 'ok';
-  html += `<div class="node ${n.cls}" id="n-${n.id}" style="left:${n.x}px;top:${n.y}px">
+      <div class="meter"><span class="lab">queue</span><span class="track"><span class="fill warn" style="width:64%"></span></span><span class="val">64/100</span></div></div>`,
+        },
+      ];
+      const EDGES = [
+        { from: 'client', to: 'lb', w: 4.4, fail: 0.62 },
+        { from: 'lb', to: 'api', w: 4.8, fail: 0.57 },
+        { from: 'api', to: 'breaker', w: 4.4, fail: 0.72 },
+        { from: 'breaker', to: 'db', w: 3.0, fail: 0.05 },
+      ];
+      const flow = document.getElementById('flow');
+      let html = '';
+      for (const n of NODES) {
+        const health = n.health ?? 'ok';
+        html += `<div class="node ${n.cls}" id="n-${n.id}" style="left:${n.x}px;top:${n.y}px">
     ${n.id !== 'client' ? '<span class="handle in"></span>' : ''}<span class="handle out"></span>
     <div class="nh"><span class="tbadge"><svg><use href="#${n.type}"/></svg></span><span class="nname"><b>${n.name}</b><span>${n.sub}</span></span><span class="health"><svg><use href="#i-${health}"/></svg></span></div>
-    ${n.reps ? `<div class="reps">${n.reps.map(r => `<svg><use href="#r-${r}"/></svg>`).join('')}</div>` : ''}
+    ${n.reps ? `<div class="reps">${n.reps.map((r) => `<svg><use href="#r-${r}"/></svg>`).join('')}</div>` : ''}
     ${n.body}</div>`;
-}
-flow.innerHTML = `<svg id="edges" style="position:absolute;left:0;top:0;overflow:visible" width="1400" height="700"></svg>` + html;
-const mix = (f) => f > .2 ? 'var(--fail)' : 'color-mix(in oklab, var(--ink) 35%, transparent)';
-const pos = (id) => { const el = document.getElementById('n-' + id); return { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }; };
-let e = '';
-const dots = [];
-for (const ed of EDGES) {
-  const a = pos(ed.from), b = pos(ed.to);
-  const x1 = a.x + a.w + 6, y1 = a.y + a.h / 2, x2 = b.x - 8, y2 = b.y + b.h / 2;
-  e += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${mix(ed.fail)}" stroke-width="${ed.w}" ${ed.fail > .2 ? 'stroke-dasharray="10 6"' : ''} marker-end="url(#arr)"/>`;
-  for (let i = 0; i < 9; i++) {
-    const t = (i * 0.113 + (ed.w % 1)) % 1;
-    const kind = i % 3 === 0 ? 'req' : (Math.sin(i * 7 + ed.w) > -0.2 && ed.fail > .2 ? 'fail' : (i % 4 ? 'ok' : 'warn'));
-    dots.push({ x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t + (i % 2 ? 3 : -3), kind });
-  }
-}
-const dc = { req: 'var(--neutral)', ok: 'var(--ok)', warn: 'var(--warn)', fail: 'var(--fail)' };
-e += dots.map(d => `<circle cx="${d.x}" cy="${d.y}" r="${3 / 0.62}" fill="${dc[d.kind]}"/>`).join('');
-document.getElementById('edges').innerHTML = e;
+      }
+      flow.innerHTML =
+        `<svg id="edges" style="position:absolute;left:0;top:0;overflow:visible" width="1400" height="700"></svg>` +
+        html;
+      const mix = (f) =>
+        f > 0.2 ? 'var(--fail)' : 'color-mix(in oklab, var(--ink) 35%, transparent)';
+      const pos = (id) => {
+        const el = document.getElementById('n-' + id);
+        return { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+      };
+      let e = '';
+      const dots = [];
+      for (const ed of EDGES) {
+        const a = pos(ed.from),
+          b = pos(ed.to);
+        const x1 = a.x + a.w + 6,
+          y1 = a.y + a.h / 2,
+          x2 = b.x - 8,
+          y2 = b.y + b.h / 2;
+        e += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${mix(ed.fail)}" stroke-width="${ed.w}" ${ed.fail > 0.2 ? 'stroke-dasharray="10 6"' : ''} marker-end="url(#arr)"/>`;
+        for (let i = 0; i < 9; i++) {
+          const t = (i * 0.113 + (ed.w % 1)) % 1;
+          const kind =
+            i % 3 === 0
+              ? 'req'
+              : Math.sin(i * 7 + ed.w) > -0.2 && ed.fail > 0.2
+                ? 'fail'
+                : i % 4
+                  ? 'ok'
+                  : 'warn';
+          dots.push({ x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t + (i % 2 ? 3 : -3), kind });
+        }
+      }
+      const dc = {
+        req: 'var(--neutral)',
+        ok: 'var(--ok)',
+        warn: 'var(--warn)',
+        fail: 'var(--fail)',
+      };
+      e += dots
+        .map((d) => `<circle cx="${d.x}" cy="${d.y}" r="${3 / 0.62}" fill="${dc[d.kind]}"/>`)
+        .join('');
+      document.getElementById('edges').innerHTML = e;
 
-// Fit the flow into the canvas like fitView with 10% padding.
-function fit() {
-  const c = document.getElementById('canvas');
-  const minX = 80, maxX = 1040 + 184, minY = 200, maxY = Math.max(...NODES.map(n => n.y + document.getElementById('n-' + n.id).offsetHeight));
-  const z = Math.min(c.clientWidth * .92 / (maxX - minX), c.clientHeight * .9 / (maxY - minY));
-  document.documentElement.style.setProperty('--z', z.toFixed(3));
-  flow.style.transform = `translate(${(c.clientWidth - (maxX - minX) * z) / 2 - minX * z}px, ${(c.clientHeight - (maxY - minY) * z) / 2 - minY * z}px) scale(${z})`;
-}
-fit(); if (location.hash === "#z1") { document.documentElement.style.setProperty("--z","1"); const c=document.getElementById("canvas"); flow.style.transform="translate("+(c.clientWidth/2-650)+"px,"+(-110)+"px) scale(1)"; }
+      // Fit the flow into the canvas like fitView with 10% padding.
+      function fit() {
+        const c = document.getElementById('canvas');
+        const minX = 80,
+          maxX = 1040 + 184,
+          minY = 200,
+          maxY = Math.max(
+            ...NODES.map((n) => n.y + document.getElementById('n-' + n.id).offsetHeight),
+          );
+        const z = Math.min(
+          (c.clientWidth * 0.92) / (maxX - minX),
+          (c.clientHeight * 0.9) / (maxY - minY),
+        );
+        document.documentElement.style.setProperty('--z', z.toFixed(3));
+        flow.style.transform = `translate(${(c.clientWidth - (maxX - minX) * z) / 2 - minX * z}px, ${(c.clientHeight - (maxY - minY) * z) / 2 - minY * z}px) scale(${z})`;
+      }
+      fit();
+      if (location.hash === '#z1') {
+        document.documentElement.style.setProperty('--z', '1');
+        const c = document.getElementById('canvas');
+        flow.style.transform =
+          'translate(' + (c.clientWidth / 2 - 650) + 'px,' + -110 + 'px) scale(1)';
+      }
 
-// Charts: deterministic sample series shaped like the real run (fault at 20 s).
-function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-function chart(id, draw) {
-  const svg = document.getElementById(id); const r = svg.getBoundingClientRect();
-  svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`); svg.innerHTML = draw(r.width, r.height);
-}
-const AX = 'color-mix(in oklab, var(--ink) 8%, transparent)';
-function frame(w, h, yl) {
-  const L = 44, B = 22;
-  let s = '';
-  yl.forEach(([v, y]) => { s += `<line x1="${L}" x2="${w}" y1="${y}" y2="${y}" stroke="${AX}"/><text x="${L - 8}" y="${y + 4}" text-anchor="end">${v}</text>`; });
-  [0, 10, 20].forEach((t, i) => { const x = L + (w - L) * (t / 24.6); s += `<text x="${x}" y="${h - 4}" text-anchor="middle">${t}s</text>`; });
-  const fx = L + (w - L) * (20 / 24.6);
-  s += `<line x1="${fx}" x2="${fx}" y1="0" y2="${h - B}" stroke="var(--fail)" stroke-dasharray="4 3"/><text x="${fx - 4}" y="${h - 30}" text-anchor="end" style="fill:var(--fail-ink)">db slow ×4</text>`;
-  return { s, L, B, fx };
-}
-chart('c1', (w, h) => {
-  const { s, L, B } = frame(w, h, [['1 s', 8], ['100 ms', (h - 22) * .45], ['10 ms', h - 30]]);
-  const r = rnd(7); let p50 = '', p99 = '';
-  for (let i = 0; i <= 120; i++) {
-    const t = i / 120 * 24.6, x = L + (w - L) * i / 120;
-    const y50 = t < 20 ? (h - 22) * .78 + r() * 4 : (h - 22) * (.78 - (t - 20) * .09) + r() * 6;
-    const y99 = t < 20 ? (h - 22) * .58 + r() * 8 : Math.max(10, (h - 22) * (.58 - (t - 20) * .14) + r() * 8);
-    p50 += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y50.toFixed(1)}`; p99 += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y99.toFixed(1)}`;
-  }
-  return s + `<path d="${p50}" fill="none" stroke="var(--muted)" stroke-width="1.5"/><path d="${p99}" fill="none" stroke="var(--action)" stroke-width="1.5"/>`;
-});
-chart('c2', (w, h) => {
-  const { s, L, B } = frame(w, h, [['6k', 8], ['3k', (h - 22) / 2], ['0', h - 22]]);
-  const r = rnd(3); const H = h - 22; const pts = [];
-  for (let i = 0; i <= 120; i++) {
-    const t = i / 120 * 24.6, x = L + (w - L) * i / 120;
-    const tot = t < 20 ? 2350 + r() * 120 : 2350 + (t - 20) * 900 + r() * 300;
-    const ok = t < 20 ? tot * .995 : tot * Math.max(.3, 1 - (t - 20) * .17);
-    const to = t < 20 ? 0 : (tot - ok) * .45, fa = tot - ok - to;
-    pts.push({ x, ok, to, fa });
-  }
-  const y = v => H - v / 6200 * (H - 8);
-  const band = (lo, hi) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${y(hi(p)).toFixed(1)}`).join('') + pts.slice().reverse().map(p => `L${p.x.toFixed(1)} ${y(lo(p)).toFixed(1)}`).join('') + 'Z';
-  return s + `<path d="${band(() => 0, p => p.ok)}" fill="var(--ok)" opacity=".85"/><path d="${band(p => p.ok, p => p.ok + p.to)}" fill="var(--warn)" opacity=".9"/><path d="${band(p => p.ok + p.to, p => p.ok + p.to + p.fa)}" fill="url(#hatch)"/>`;
-});
-chart('c3', (w, h) => {
-  const { s, L } = frame(w, h, [['100%', 8], ['50%', (h - 22) / 2], ['0', h - 22]]);
-  const r = rnd(11); const H = h - 22; let u = '', q = '';
-  for (let i = 0; i <= 120; i++) {
-    const t = i / 120 * 24.6, x = L + (w - L) * i / 120;
-    const uv = t < 20 ? .6 + r() * .04 : Math.min(.98, .6 + (t - 20) * .2);
-    const qv = t < 20 ? .02 + r() * .02 : Math.min(.88, (t - 20) * .21);
-    u += `${i ? 'L' : 'M'}${x.toFixed(1)} ${(H - uv * (H - 8)).toFixed(1)}`; q += `${i ? 'L' : 'M'}${x.toFixed(1)} ${(H - qv * (H - 8)).toFixed(1)}`;
-  }
-  return s + `<path d="${u}" fill="none" stroke="var(--ink)" stroke-width="1.5"/><path d="${q}" fill="none" stroke="var(--action)" stroke-width="1.5"/>`;
-});
-</script>
-</body>
+      // Charts: deterministic sample series shaped like the real run (fault at 20 s).
+      function rnd(seed) {
+        let s = seed;
+        return () => (s = (s * 16807) % 2147483647) / 2147483647;
+      }
+      function chart(id, draw) {
+        const svg = document.getElementById(id);
+        const r = svg.getBoundingClientRect();
+        svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
+        svg.innerHTML = draw(r.width, r.height);
+      }
+      const AX = 'color-mix(in oklab, var(--ink) 8%, transparent)';
+      function frame(w, h, yl) {
+        const L = 44,
+          B = 22;
+        let s = '';
+        yl.forEach(([v, y]) => {
+          s += `<line x1="${L}" x2="${w}" y1="${y}" y2="${y}" stroke="${AX}"/><text x="${L - 8}" y="${y + 4}" text-anchor="end">${v}</text>`;
+        });
+        [0, 10, 20].forEach((t, i) => {
+          const x = L + (w - L) * (t / 24.6);
+          s += `<text x="${x}" y="${h - 4}" text-anchor="middle">${t}s</text>`;
+        });
+        const fx = L + (w - L) * (20 / 24.6);
+        s += `<line x1="${fx}" x2="${fx}" y1="0" y2="${h - B}" stroke="var(--fail)" stroke-dasharray="4 3"/><text x="${fx - 4}" y="${h - 30}" text-anchor="end" style="fill:var(--fail-ink)">db slow ×4</text>`;
+        return { s, L, B, fx };
+      }
+      chart('c1', (w, h) => {
+        const { s, L, B } = frame(w, h, [
+          ['1 s', 8],
+          ['100 ms', (h - 22) * 0.45],
+          ['10 ms', h - 30],
+        ]);
+        const r = rnd(7);
+        let p50 = '',
+          p99 = '';
+        for (let i = 0; i <= 120; i++) {
+          const t = (i / 120) * 24.6,
+            x = L + ((w - L) * i) / 120;
+          const y50 =
+            t < 20 ? (h - 22) * 0.78 + r() * 4 : (h - 22) * (0.78 - (t - 20) * 0.09) + r() * 6;
+          const y99 =
+            t < 20
+              ? (h - 22) * 0.58 + r() * 8
+              : Math.max(10, (h - 22) * (0.58 - (t - 20) * 0.14) + r() * 8);
+          p50 += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y50.toFixed(1)}`;
+          p99 += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y99.toFixed(1)}`;
+        }
+        return (
+          s +
+          `<path d="${p50}" fill="none" stroke="var(--muted)" stroke-width="1.5"/><path d="${p99}" fill="none" stroke="var(--action)" stroke-width="1.5"/>`
+        );
+      });
+      chart('c2', (w, h) => {
+        const { s, L, B } = frame(w, h, [
+          ['6k', 8],
+          ['3k', (h - 22) / 2],
+          ['0', h - 22],
+        ]);
+        const r = rnd(3);
+        const H = h - 22;
+        const pts = [];
+        for (let i = 0; i <= 120; i++) {
+          const t = (i / 120) * 24.6,
+            x = L + ((w - L) * i) / 120;
+          const tot = t < 20 ? 2350 + r() * 120 : 2350 + (t - 20) * 900 + r() * 300;
+          const ok = t < 20 ? tot * 0.995 : tot * Math.max(0.3, 1 - (t - 20) * 0.17);
+          const to = t < 20 ? 0 : (tot - ok) * 0.45,
+            fa = tot - ok - to;
+          pts.push({ x, ok, to, fa });
+        }
+        const y = (v) => H - (v / 6200) * (H - 8);
+        const band = (lo, hi) =>
+          pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${y(hi(p)).toFixed(1)}`).join('') +
+          pts
+            .slice()
+            .reverse()
+            .map((p) => `L${p.x.toFixed(1)} ${y(lo(p)).toFixed(1)}`)
+            .join('') +
+          'Z';
+        return (
+          s +
+          `<path d="${band(
+            () => 0,
+            (p) => p.ok,
+          )}" fill="var(--ok)" opacity=".85"/><path d="${band(
+            (p) => p.ok,
+            (p) => p.ok + p.to,
+          )}" fill="var(--warn)" opacity=".9"/><path d="${band(
+            (p) => p.ok + p.to,
+            (p) => p.ok + p.to + p.fa,
+          )}" fill="url(#hatch)"/>`
+        );
+      });
+      chart('c3', (w, h) => {
+        const { s, L } = frame(w, h, [
+          ['100%', 8],
+          ['50%', (h - 22) / 2],
+          ['0', h - 22],
+        ]);
+        const r = rnd(11);
+        const H = h - 22;
+        let u = '',
+          q = '';
+        for (let i = 0; i <= 120; i++) {
+          const t = (i / 120) * 24.6,
+            x = L + ((w - L) * i) / 120;
+          const uv = t < 20 ? 0.6 + r() * 0.04 : Math.min(0.98, 0.6 + (t - 20) * 0.2);
+          const qv = t < 20 ? 0.02 + r() * 0.02 : Math.min(0.88, (t - 20) * 0.21);
+          u += `${i ? 'L' : 'M'}${x.toFixed(1)} ${(H - uv * (H - 8)).toFixed(1)}`;
+          q += `${i ? 'L' : 'M'}${x.toFixed(1)} ${(H - qv * (H - 8)).toFixed(1)}`;
+        }
+        return (
+          s +
+          `<path d="${u}" fill="none" stroke="var(--ink)" stroke-width="1.5"/><path d="${q}" fill="none" stroke="var(--action)" stroke-width="1.5"/>`
+        );
+      });
+    </script>
+  </body>
 </html>
