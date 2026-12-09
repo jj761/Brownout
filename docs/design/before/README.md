@@ -1,8 +1,10 @@
 # Before the redesign
 
-Screenshots of the web app as it stood at `43aebf1`, taken at 1440x900 in the dark theme:
-landing (first screen and full page), the editor mid-failure on Retry Storm, the challenges
-list, a challenge, its leaderboard, a submission result, the designs list and a shared snapshot.
+An audit of the web app as it stood at `43aebf1`, written before the redesign. It covered the
+landing page, the editor mid-failure on Retry Storm, the challenges list, a challenge, its
+leaderboard, a submission result, the designs list and a shared snapshot. Only the current
+design is pictured in this repository; the screenshots of the old interface can be checked out
+from commit `4ae7c38` if needed.
 
 ## What reads as generic
 

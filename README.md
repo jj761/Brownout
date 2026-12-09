@@ -6,18 +6,10 @@ things on purpose, and watch latency, throughput, queues, replica health and cos
 
 ![The Brownout landing page: "Backend system design simulator", with the real editor running the Retry Storm demo in the hero](docs/media/landing.png)
 
-[![Watch the 2½-minute walkthrough of every feature](docs/media/walkthrough-poster.png)](docs/media/walkthrough.mp4)
+![A 45-second walkthrough: the landing page, a demo failing and its fix, live chaos, sharing, a challenge verified on the server, the leaderboard, shortcuts and the dark theme](docs/media/walkthrough.gif)
 
-_The full walkthrough (MP4, 2:33, no sound, captioned): the landing page, a demo failing and its
-fix, live chaos, editing, saving and sharing, a challenge verified on the server, the
-leaderboard, saved designs, keyboard shortcuts and the dark theme.
-[Chapters](#walkthrough) are listed below._
-
-![Retry Storm: a 10-second database slowdown that the system never recovers from, then the fixed design riding it out](docs/media/retry-storm.gif)
-
-_The Retry Storm demo at 10×: a 10-second database slowdown triggers immediate client
-retries that keep the system overloaded long after the database recovers. The fixed design
-(backoff with jitter, deadline propagation, a circuit breaker) recovers within seconds._
+_Every feature at a glance, sped up and captioned. Each one is shown in detail in
+[A tour of the app](#a-tour-of-the-app)._
 
 **Try it:** run it locally in a few minutes ([Getting started](#getting-started)), or deploy
 your own copy with [docs/DEPLOY.md](docs/DEPLOY.md).
@@ -44,23 +36,12 @@ under that load.
 
 ## Walkthrough
 
-[The walkthrough video](docs/media/walkthrough.mp4) runs 2:33 and is captioned throughout.
-Chapters:
+The walkthrough at the top runs through the app in order: the landing page and its live demo,
+Retry Storm failing and the results of the run, crashing and recovering replicas while the fixed
+design runs, sharing a run, a challenge practised and verified on the server, the leaderboard,
+the keyboard shortcuts, and the dark theme.
 
-| Time | What it shows                                                                         |
-| ---- | ------------------------------------------------------------------------------------- |
-| 0:00 | The landing page: the live demo in the hero, _Before_ and _After the fix_             |
-| 0:28 | The sandbox: picking a demo and reading its explanation                               |
-| 0:33 | Retry Storm at 10×: the database slows down and failures cascade up the graph         |
-| 0:44 | Inspecting a component, the event log, and the results of a finished run              |
-| 1:02 | The fixed variant, with every API replica crashed and recovered while it runs         |
-| 1:16 | Adding a component from the palette, validation, undo                                 |
-| 1:22 | Logging in, saving to My designs, and sharing a link that replays the run             |
-| 1:40 | A challenge: the brief, a practice run, submitting, and the server's verdict per seed |
-| 2:04 | The leaderboard and a passing submission                                              |
-| 2:12 | My designs, the keyboard shortcuts, and the dark theme                                |
-
-The video, the GIFs and the screenshots below are recorded from the running app by
+It, the other GIFs and the screenshots below are recorded from the running app by
 `pnpm demo:media` and `pnpm demo:gif` ([scripts/](scripts/)), so they can be regenerated after a
 change to the interface.
 
@@ -266,6 +247,12 @@ build).
 
 Each demo in `/play` comes with an explanation and a fixed variant:
 
+![Retry Storm: a 10-second database slowdown that the system never recovers from, then the fixed design riding it out](docs/media/retry-storm.gif)
+
+_The Retry Storm demo at 10×: a 10-second database slowdown triggers immediate client
+retries that keep the system overloaded long after the database recovers. The fixed design
+(backoff with jitter, deadline propagation, a circuit breaker) recovers within seconds._
+
 | Demo                    | What breaks                                                                                                | The fix                                                                          |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | **The Hockey Stick**    | Traffic ramps toward capacity; p99 stays flat, then climbs more than 8× once utilization passes about 85%. | A third replica keeps peak utilization near 75%.                                 |
@@ -304,8 +291,8 @@ one. Text is never smaller than 13 px and numbers are tabular. Ok, warn and fail
 own colour and glyph, and failing bars are hatched, so no state depends on telling colours apart.
 Motion is used only where it carries information, and it stops under reduced motion.
 
-[docs/design/](docs/design/) holds the audit of the previous interface with its screenshots
-(`before/`), the comp, and the same views after the redesign (`after/`).
+[docs/design/](docs/design/) holds the written audit of the previous interface (`before/`), the
+comp, and screenshots of the redesigned views (`after/`).
 
 ## Tech stack
 
@@ -388,7 +375,7 @@ pnpm sim --design design.json --scenario scenario.json --seed abc
 pnpm validate                                   # regenerate docs/VALIDATION.md
 pnpm bench                                      # engine benchmark
 pnpm demo:gif                                   # re-record the GIF (needs pnpm dev and ffmpeg)
-pnpm demo:media                                 # re-record the walkthrough and screenshots
+pnpm demo:media                                 # re-record the walkthrough GIF and screenshots
 ```
 
 Demo ids: `hockey-stick`, `retry-storm`, `thundering-herd`, `gray-failure`, `queue-rescue`.
@@ -418,7 +405,7 @@ packages/
   engine/     Discrete-event simulation engine, CLI, validation and benchmark
   shared/     Schemas, defaults, validation, frame layout, presets, pricing, challenge rules
 e2e/          Playwright tests
-scripts/      Recorders for the demo GIF, the walkthrough video and the screenshots
+scripts/      Recorders for the demo GIF, the walkthrough GIF and the screenshots
 docs/         Architecture, engine semantics, validation report, decisions, demo script,
               design audit and screenshots (design/), README media (media/)
 ```

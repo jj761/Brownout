@@ -1,7 +1,10 @@
 # After the redesign
 
-The same views as `../before/`, taken at 1440x900 in the new default light theme, plus the
-landing page and a shared snapshot at 390x844. The rules behind them are in `DESIGN.md`.
+The redesigned views at 1440x900 in the default light theme: the landing page (first screen and
+full page), the editor mid-failure on Retry Storm, the challenges list, a challenge, its
+leaderboard, a submission result, the designs list and a shared snapshot, plus the landing page
+and a shared snapshot at 390x844. The audit they answer is in `../before/README.md`, and the
+rules behind them are in `DESIGN.md`.
 
 ## What changed
 
