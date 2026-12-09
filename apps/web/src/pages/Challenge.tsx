@@ -132,7 +132,7 @@ function Challenge({ slug }: { slug: string }) {
 
 function Brief({ challenge: c }: { challenge: ChallengeDto }) {
   return (
-    <section aria-label="Brief" className="space-y-3">
+    <section aria-label="Brief" className="space-y-3 px-3">
       <div>
         <Link to="/challenges" className="text-xs text-muted hover:text-ink">
           Challenges

@@ -55,7 +55,10 @@ export function UserMenu() {
             onSelect={() =>
               logout.mutate(undefined, {
                 onSuccess: () => toast.success('Logged out'),
-                onError: (e) => toast.error(e.message),
+                onError: (e) =>
+                  toast.error('Could not log out', {
+                    description: `${e.message}. Try again in a moment.`,
+                  }),
               })
             }
           >

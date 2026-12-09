@@ -32,7 +32,9 @@ export function SaveToAccountButton() {
       toast.success('Saved to My designs');
       await navigate(`/designs/${design.id}`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Saving failed');
+      toast.error('Could not save to My designs', {
+        description: `${e instanceof Error ? e.message : 'The server did not answer'}. Your design is still here; try again.`,
+      });
     } finally {
       setBusy(false);
     }

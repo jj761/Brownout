@@ -84,7 +84,10 @@ function DesignEditor({ id }: { id: string }) {
       toast.success('Saved');
     } catch (e) {
       if (isApiError(e, 'VERSION_CONFLICT')) setConflict(true);
-      else toast.error(e instanceof Error ? e.message : 'Saving failed');
+      else
+        toast.error('Could not save the design', {
+          description: `${e instanceof Error ? e.message : 'The server did not answer'}. Your changes are still here; try again.`,
+        });
     } finally {
       setSaving(false);
     }
@@ -103,7 +106,9 @@ function DesignEditor({ id }: { id: string }) {
       toast.success('Saved as a copy');
       await navigate(`/designs/${copy.id}`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Saving failed');
+      toast.error('Could not save the design', {
+        description: `${e instanceof Error ? e.message : 'The server did not answer'}. Your changes are still here; try again.`,
+      });
     }
   };
 

@@ -68,7 +68,8 @@ function EditorInner({ left, canvasExtras, actions, onSave, compact = false }: E
         if (s.simRevision === prev.simRevision || !ctrl.hasRun) return;
         const was = useRunStore.getState().status;
         ctrl.reset();
-        if (was === 'playing' || was === 'paused') toast('Design changed — simulation reset');
+        if (was === 'playing' || was === 'paused')
+          toast('The design changed, so the run was reset. Press Play to run it again.');
       }),
     [ctrl],
   );

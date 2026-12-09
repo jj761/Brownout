@@ -66,7 +66,9 @@ function Share({ slug }: { slug: string }) {
       toast.success('Forked into My designs');
       await navigate(`/designs/${id}`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Fork failed');
+      toast.error('Could not fork the design', {
+        description: `${e instanceof Error ? e.message : 'The server did not answer'}. Try again in a moment.`,
+      });
     } finally {
       setForking(false);
     }
